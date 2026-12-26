@@ -25,7 +25,7 @@
     </button>
   </header>
 
-  {% if open_sessions %}
+  
   {% set cur = open_sessions[0] %}
   <section class="checkin">
     <div class="checkin-top">
@@ -34,7 +34,7 @@
     </div>
     <h2>{{ cur.semester.course.name }}</h2>
     <p class="meta">{{ cur.topic }} · closes {{ cur.end_time | to_wat }}</p>
-    <a class="scan-btn" href="{{ checkin_url }}">
+    <a class="scan-btn" href="{{ url_for('student_scan') }}">
       <svg class="ico" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>
       Scan QR to check in
     </a>

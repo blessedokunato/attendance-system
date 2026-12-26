@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include '_portal_head.html' %}
+  <title>Scan - Attendora</title>
+</head>
+<body>
+{% set active = 'home' %}
+<main class="portal">
+  <header class="page-head">
+    <h1>Scan to check in</h1>
+    <p>Point your camera at the QR code your lecturer is showing</p>
+  </header>
+
+  <div class="scanner">
+    <video id="video" playsinline muted></video>
+    <div class="frame"></div>
+  </div>
+  <p id="status" class="scan-status">Starting camera…</p>
+  <canvas id="canvas" hidden></canvas>
+</main>
+
+{% include '_student_nav.html' %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+(function () {
+  var video = document.getElementById('video');
+  var canvas = document.getElementById('canvas');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
+  var statusEl = document.getElementById('status');
+  var stream = null;
+  var finished = false;
+  var lastWarn = 0;
+
+  function setStatus(text, isError) {
+    statusEl.textContent = text;
+    statusEl.className = 'scan-status' + (isError ? ' error' : '');
+  }
+
+  function stopCamera() {
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); }
+  }
+
+  // Accept only links to our own check-in pages
+  function handleCode(text) {
+    var url;
+    try { url = new URL(text); } catch (e) { return false; }
+    if (url.hostname !== location.hostname) return false;
+    if (!/^\/session\/\d+\/mark\/?$/.test(url.pathname)) return false;
+    finished = true;
+    stopCamera();
+    setStatus('Code found. Opening check-in…');
+    location.href = url.pathname;
+    return true;
+  }
+
+  function tick() {
+    if (finished) return;
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (code && code.data && !handleCode(code.data)) {
+        var now = Date.now();
+        if (now - lastWarn > 2500) {
+          setStatus('That is not an Attendora QR code. Try again.', true);
+          lastWarn = now;
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('Camera is not available here. Scan with your phone\'s camera app instead.', true);
+    return;
+  }
+
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    .then(function (s) {
+      stream = s;
+      video.srcObject = s;
+      return video.play();
+    })
+    .then(function () {
+      setStatus('Looking for a QR code…');
+      requestAnimationFrame(tick);
+    })
+    .catch(function () {
+      setStatus('Camera access was blocked. Allow the camera for this site in your browser settings, or scan with your phone\'s camera app.', true);
+    });
+
+  window.addEventListener('pagehide', stopCamera);
+})();
+</script>
+</body>
+</html>

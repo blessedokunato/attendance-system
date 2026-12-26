@@ -286,6 +286,13 @@ def student_dashboard():
         late_count=late_count,
     )
 
+@app.route('/student/scan')
+def student_scan():
+    if 'student_id' not in session:
+        return redirect(url_for('student_login'))
+    return render_template('student_scan.html')
+
+
 @app.route('/student/courses')
 def student_courses():
     if 'student_id' not in session:
