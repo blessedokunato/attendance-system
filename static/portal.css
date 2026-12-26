@@ -103,3 +103,21 @@ a{text-decoration:none;color:inherit}
 .flash.error{background:var(--absent-bg);color:var(--absent-ink)}
 .flash.success{background:var(--present-bg);color:var(--present-ink)}
 .auth-card .flash{margin:0 0 14px}
+
+/* inner pages */
+.page-head{margin:4px 0 20px}
+.page-head h1{font-size:26px;margin-bottom:4px}
+.page-head p{margin:0;color:var(--muted);font-size:14px}
+
+.class-card.present .bar{background:var(--brand)}
+.class-card.absent .bar{background:#D9544B}
+.chip.present{background:var(--present-bg);color:var(--present-ink)}
+.chip.absent{background:var(--absent-bg);color:var(--absent-ink)}
+
+.profile-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  padding:28px 20px;text-align:center;margin-bottom:16px}
+.profile-card .avatar{width:72px;height:72px;font-size:24px;margin:0 auto 14px}
+.profile-card h2{font-size:22px;margin-bottom:4px}
+.profile-card p{margin:0;color:var(--muted);font-size:14px}
+.logout-btn{display:block;text-align:center;padding:15px;border-radius:14px;
+  background:var(--absent-bg);color:var(--absent-ink);font-weight:700}
