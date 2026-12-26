@@ -88,6 +88,7 @@ class AttendanceSession(db.Model):
     topic = db.Column(db.String(150))
     start_time = db.Column(db.DateTime, default=datetime.utcnow)
     end_time = db.Column(db.DateTime, nullable=False)
+    semester = db.relationship('Semester', backref='sessions')
 
 class AttendanceRecord(db.Model):
     id = db.Column(db.Integer, primary_key=True)
