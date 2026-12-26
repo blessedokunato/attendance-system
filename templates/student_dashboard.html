@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include '_portal_head.html' %}
+  <title>Home - Attendora</title>
+</head>
+<body>
+{% set active = 'home' %}
+{% if open_sessions %}
+  {# PASTE your existing check-in link here: copy whatever is inside href="..." on the old "Check in now" button #}
+  {% set checkin_url = url_for('mark_attendance') %}
+{% endif %}
+
+<main class="portal">
+
+  <header class="topbar">
+    {% set parts = session['student_name'].split() %}
+    <div class="avatar">{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else ''))|upper }}</div>
+    <div class="who">
+      <p class="hello">{{ greeting }}</p>
+      <h1>{{ session['student_name'] }}</h1>
+    </div>
+    <button class="bell" type="button" aria-label="Notifications">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+    </button>
+  </header>
+
+  {% if open_sessions %}
+  {% set cur = open_sessions[0] %}
+  <section class="checkin">
+    <div class="checkin-top">
+      <span class="eyebrow">CLASS IN SESSION</span>
+      <span class="pill-badge">Check-in open</span>
+    </div>
+    <h2>{{ cur.semester.course.name }}</h2>
+    <p class="meta">{{ cur.topic }} · closes {{ cur.end_time | to_wat }}</p>
+    <a class="scan-btn" href="{{ checkin_url }}">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>
+      Scan QR to check in
+    </a>
+  </section>
+  {% else %}
+  <section class="checkin idle">
+    <div class="checkin-top"><span class="eyebrow">NO CLASS IN SESSION</span></div>
+    <p class="meta">Check-in opens when your lecturer starts a session.</p>
+  </section>
+  {% endif %}
+
+  <section class="stats">
+    <div class="ring">
+      <svg viewBox="0 0 120 120">
+        <circle class="track" cx="60" cy="60" r="54"/>
+        <circle class="bar" cx="60" cy="60" r="54"
+                stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ offset }}"/>
+      </svg>
+      <span>{{ percentage }}%</span>
+    </div>
+    <div class="stats-right">
+      <p>Overall attendance</p>
+      <div class="pills">
+        <div class="pill present"><b>{{ '%02d'|format(present_count) }}</b><small>Present</small></div>
+        <div class="pill late"><b>{{ '%02d'|format(late_count) }}</b><small>Late</small></div>
+        <div class="pill absent"><b>{{ '%02d'|format(absent_count) }}</b><small>Absent</small></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>Today's classes</h2>
+    <a href="{{ url_for('student_history') }}">See all</a>
+  </div>
+
+  {% for s in today_sessions %}
+  <article class="class-card {{ s.status }}">
+    <span class="bar"></span>
+    <div class="info">
+      <h3>{{ s.semester.course.name }}</h3>
+      <p>{{ s.topic }} · {{ s.start_time | to_wat }} – {{ s.end_time | to_wat }}</p>
+    </div>
+    <span class="chip {{ s.status }}">{{ s.status | capitalize }}</span>
+  </article>
+  {% else %}
+  <p class="empty">No classes today.</p>
+  {% endfor %}
+
+</main>
+
+{% include '_student_nav.html' %}
+</body>
+</html>

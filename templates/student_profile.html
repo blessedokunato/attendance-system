@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendora | Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body style="padding:0;">
+    <div class="student-shell">
+        <div class="student-topbar">
+            <div class="student-avatar" style="width:60px;height:60px;font-size:22px;">{{ name[0] }}</div>
+            <div class="student-greeting">
+                <p class="name">{{ name }}</p>
+                <p class="hello">{{ matric }}</p>
+            </div>
+        </div>
+
+        <a href="{{ url_for('student_logout') }}" class="scan-btn" style="display:flex; justify-content:center; background:#17191D; color:#FCA5A5; border:1px solid #26292F; padding:14px; border-radius:14px; text-decoration:none; font-weight:700; margin-top:20px;">Log Out</a>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="{{ url_for('student_dashboard') }}"><span class="nav-icon">&#8962;</span>Home</a>
+        <a href="{{ url_for('student_courses') }}"><span class="nav-icon">&#128214;</span>Courses</a>
+        <a href="{{ url_for('student_history') }}"><span class="nav-icon">&#128336;</span>History</a>
+        <a href="{{ url_for('student_profile') }}" class="active"><span class="nav-icon">&#128100;</span>Profile</a>
+    </div>
+</body>
+</html>

@@ -4,7 +4,7 @@ import random
 import qrcode
 from io import StringIO, BytesIO
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, session, Response, flash
+from flask import Flask, render_template, request, redirect, send_from_directory, url_for, session, Response, flash
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
 from flask_mail import Mail, Message
@@ -18,6 +18,10 @@ load_dotenv()
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-this-later-to-something-random')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///attendance.db')
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    "pool_pre_ping": True,   # test the connection before using it
+    "pool_recycle": 280,     # replace connections older than ~5 minutes
+}
 db = SQLAlchemy(app)
 bcrypt = Bcrypt(app)
 
@@ -54,6 +58,12 @@ class Teacher(db.Model):
     email = db.Column(db.String(100), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
 
+class StudentUser(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    matric_number = db.Column(db.String(50), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    password = db.Column(db.String(200), nullable=False)    
+
 class Course(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)  # e.g. "CSC 301 - Data Structures"
@@ -70,7 +80,8 @@ class Student(db.Model):
     name = db.Column(db.String(100), nullable=False)
     matric_number = db.Column(db.String(50), nullable=False)
     semester_id = db.Column(db.Integer, db.ForeignKey('semester.id'), nullable=False)
-
+    semester = db.relationship('Semester', backref='roster')
+    
 class AttendanceSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     semester_id = db.Column(db.Integer, db.ForeignKey('semester.id'), nullable=False)
@@ -141,6 +152,176 @@ def dashboard():
 def logout():
     session.clear()
     return redirect(url_for('login'))
+
+@app.route('/student/signup', methods=['GET', 'POST'])
+def student_signup():
+    if request.method == 'POST':
+        matric_number = request.form['matric_number'].strip()
+        name = request.form['name'].strip()
+        password = request.form['password']
+
+        # Must already exist on at least one lecturer's roster
+        roster_entry = Student.query.filter_by(matric_number=matric_number).first()
+        if not roster_entry:
+            flash('No student record found with that matric number. Ask your lecturer to register you first.', 'error')
+            return redirect(url_for('student_signup'))
+
+        existing_account = StudentUser.query.filter_by(matric_number=matric_number).first()
+        if existing_account:
+            flash('An account already exists for that matric number. Please log in instead.', 'error')
+            return redirect(url_for('student_login'))
+
+        hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
+        new_account = StudentUser(matric_number=matric_number, name=name, password=hashed_password)
+        db.session.add(new_account)
+        db.session.commit()
+
+        flash('Account created! Please log in.')
+        return redirect(url_for('student_login'))
+
+    return render_template('student_signup.html')
+
+@app.route('/student/login', methods=['GET', 'POST'])
+def student_login():
+    if request.method == 'POST':
+        matric_number = request.form['matric_number'].strip()
+        password = request.form['password']
+
+        account = StudentUser.query.filter_by(matric_number=matric_number).first()
+
+        if account and bcrypt.check_password_hash(account.password, password):
+            session['student_id'] = account.id
+            session['student_name'] = account.name
+            session['student_matric'] = account.matric_number
+            return redirect(url_for('student_dashboard'))
+        else:
+            flash('Invalid matric number or password.', 'error')
+            return redirect(url_for('student_login'))
+
+    return render_template('student_login.html')
+
+@app.route('/student/logout')
+def student_logout():
+    session.pop('student_id', None)
+    session.pop('student_name', None)
+    session.pop('student_matric', None)
+    return redirect(url_for('student_login'))
+
+def get_enrolled_students(matric_number):
+    """All roster rows (across semesters/courses) matching this student's matric number."""
+    return Student.query.filter_by(matric_number=matric_number).all()
+
+@app.route('/sw.js')
+def service_worker():
+    return send_from_directory('static', 'sw.js', mimetype='application/javascript')
+
+
+@app.route('/student/dashboard')
+def student_dashboard():
+    if 'student_id' not in session:
+        return redirect(url_for('student_login'))
+
+    matric = session['student_matric']
+    roster_rows = get_enrolled_students(matric)
+    semester_ids = [r.semester_id for r in roster_rows]
+    student_ids = [r.id for r in roster_rows]
+
+    now = datetime.utcnow()
+
+    open_sessions = []
+    today_sessions = []
+    if semester_ids:
+        all_sessions = AttendanceSession.query.filter(
+            AttendanceSession.semester_id.in_(semester_ids)
+        ).order_by(AttendanceSession.start_time.desc()).all()
+
+        for s in all_sessions:
+            is_open = s.start_time <= now <= s.end_time
+            if is_open:
+                open_sessions.append(s)
+            if to_wat(s.start_time).date() == to_wat(now).date():
+                today_sessions.append({'session': s, 'is_open': is_open})
+
+    # Attendance stats across everything this student is enrolled in
+    total_sessions = AttendanceSession.query.filter(
+        AttendanceSession.semester_id.in_(semester_ids)
+    ).count() if semester_ids else 0
+
+    present_count = AttendanceRecord.query.filter(
+        AttendanceRecord.student_id.in_(student_ids)
+    ).count() if student_ids else 0
+
+    absent_count = max(total_sessions - present_count, 0)
+    percentage = round((present_count / total_sessions) * 100) if total_sessions > 0 else 0
+
+    # SVG ring math
+    radius = 54
+    circumference = round(2 * 3.14159 * radius, 2)
+    offset = round(circumference * (1 - percentage / 100), 2)
+
+    hour = to_wat(now).hour
+    greeting = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 17 else 'Good evening'
+    late_count = 0   # real "late" tracking comes in a later step
+
+    for s in today_sessions:
+        if s.is_open:
+            s.status = 'ongoing'
+        elif s.start_time > now:
+            s.status = 'upcoming'
+        else:
+            s.status = 'ended'
+
+    return render_template(
+        'student_dashboard.html',
+        name=session['student_name'],
+        open_sessions=open_sessions,
+        today_sessions=today_sessions,
+        present_count=present_count,
+        absent_count=absent_count,
+        total_sessions=total_sessions,
+        percentage=percentage,
+        circumference=circumference,
+        offset=offset,
+        greeting=greeting,
+        late_count=late_count,
+    )
+
+@app.route('/student/courses')
+def student_courses():
+    if 'student_id' not in session:
+        return redirect(url_for('student_login'))
+
+    roster_rows = get_enrolled_students(session['student_matric'])
+    return render_template('student_courses.html', name=session['student_name'], roster_rows=roster_rows)
+
+@app.route('/student/history')
+def student_history():
+    if 'student_id' not in session:
+        return redirect(url_for('student_login'))
+
+    roster_rows = get_enrolled_students(session['student_matric'])
+    semester_ids = [r.semester_id for r in roster_rows]
+    student_ids = [r.id for r in roster_rows]
+
+    sessions = AttendanceSession.query.filter(
+        AttendanceSession.semester_id.in_(semester_ids)
+    ).order_by(AttendanceSession.start_time.desc()).all() if semester_ids else []
+
+    present_session_ids = set()
+    if student_ids:
+        records = AttendanceRecord.query.filter(AttendanceRecord.student_id.in_(student_ids)).all()
+        present_session_ids = {r.session_id for r in records}
+
+    history = [{'session': s, 'present': s.id in present_session_ids} for s in sessions]
+
+    return render_template('student_history.html', name=session['student_name'], history=history)
+
+@app.route('/student/profile')
+def student_profile():
+    if 'student_id' not in session:
+        return redirect(url_for('student_login'))
+
+    return render_template('student_profile.html', name=session['student_name'], matric=session['student_matric'])
 
 @app.route('/forgot_password', methods=['GET', 'POST'])
 def forgot_password():
@@ -495,7 +676,7 @@ def mark_attendance(session_id):
     num2 = random.randint(1, 10)
     session['captcha_answer'] = num1 + num2
 
-    return render_template('mark_attendance.html', session=attendance_session, is_open=is_open, num1=num1, num2=num2)
+    return render_template('mark_attendance.html', session=attendance_session, is_open=is_open, num1=num1, num2=num2, logged_in_matric=session.get('student_matric'))
 
 @app.route('/session/<int:session_id>/results')
 def session_results(session_id):

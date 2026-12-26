@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendora | History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body style="padding:0;">
+    <div class="student-shell">
+        <div class="student-topbar">
+            <div class="student-greeting">
+                <p class="name">Attendance History</p>
+            </div>
+        </div>
+
+        {% if history %}
+            {% for item in history %}
+                <div class="session-card">
+                    <div>
+                        <p class="topic">{{ item.session.topic }}</p>
+                        <p class="time">{{ item.session.start_time | to_wat }}</p>
+                    </div>
+                    {% if item.present %}
+                        <span class="status-chip present">Present</span>
+                    {% else %}
+                        <span class="status-chip absent">Absent</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">No attendance history yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="bottom-nav">
+        <a href="{{ url_for('student_dashboard') }}"><span class="nav-icon">&#8962;</span>Home</a>
+        <a href="{{ url_for('student_courses') }}"><span class="nav-icon">&#128214;</span>Courses</a>
+        <a href="{{ url_for('student_history') }}" class="active"><span class="nav-icon">&#128336;</span>History</a>
+        <a href="{{ url_for('student_profile') }}"><span class="nav-icon">&#128100;</span>Profile</a>
+    </div>
+</body>
+</html>

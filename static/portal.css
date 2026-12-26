@@ -1,0 +1,105 @@
+:root{
+  --bg:#F3F5F2; --surface:#FFFFFF; --ink:#14201C; --muted:#5E6B66;
+  --brand:#0F6B5A; --line:#E3E8E5; --track:#DCE5E1;
+  --present-bg:#E3F0EC; --present-ink:#0F5A4A;
+  --late-bg:#FCEFD8;    --late-ink:#8A5300;
+  --absent-bg:#F8E3E0;  --absent-ink:#A32A22;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Space Grotesk','Inter',sans-serif;margin:0}
+a{text-decoration:none;color:inherit}
+
+.portal{max-width:480px;margin:0 auto;padding:20px 20px 120px}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.avatar{width:44px;height:44px;border-radius:50%;background:#D5E6E0;color:var(--brand);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Space Grotesk',sans-serif}
+.who{flex:1;min-width:0}
+.hello{margin:0;font-size:13px;color:var(--muted)}
+.who h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bell{width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}
+
+/* icons */
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* check-in card */
+.checkin{background:var(--brand);color:#fff;border-radius:24px;padding:20px;margin-bottom:16px}
+.checkin-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em}
+.pill-badge{background:#fff;color:var(--brand);font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.checkin h2{font-size:26px;line-height:1.15;margin-bottom:6px}
+.checkin .meta{margin:0 0 18px;font-size:14px;opacity:.92}
+.scan-btn{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:14px;
+  background:#fff;color:var(--brand);font-weight:700;font-size:16px}
+.checkin.idle{background:#E3F0EC;color:var(--brand)}
+.checkin.idle .meta{margin:0;color:var(--muted);opacity:1}
+
+/* attendance card */
+.stats{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;
+  display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.ring{position:relative;width:76px;height:76px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .track{stroke:var(--track)}
+.ring .bar{stroke:var(--brand);stroke-linecap:round}
+.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px}
+.stats-right{flex:1;min-width:0}
+.stats-right p{margin:0 0 8px;font-size:14px;font-weight:600}
+.pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pill{border-radius:10px;padding:8px 4px;text-align:center}
+.pill b{display:block;font-size:18px;font-family:'Space Grotesk',sans-serif}
+.pill small{font-size:11px}
+.pill.present{background:var(--present-bg);color:var(--present-ink)}
+.pill.late{background:var(--late-bg);color:var(--late-ink)}
+.pill.absent{background:var(--absent-bg);color:var(--absent-ink)}
+
+/* today's classes */
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.section-head h2{font-size:18px}
+.section-head a{color:var(--brand);font-weight:600;font-size:14px}
+.class-card{position:relative;display:flex;align-items:center;gap:12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.class-card .bar{width:4px;align-self:stretch;border-radius:4px;background:#C9D1CD}
+.class-card.ongoing .bar{background:var(--brand)}
+.class-card .info{flex:1;min-width:0}
+.class-card h3{font-size:16px;margin-bottom:2px}
+.class-card p{margin:0;font-size:13px;color:var(--muted)}
+.chip{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:#EEF0EF;color:#4B5753;white-space:nowrap}
+.chip.ongoing{background:var(--present-bg);color:var(--present-ink)}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 0}
+
+/* bottom nav */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.bottom-nav .row{max-width:480px;margin:0 auto;height:68px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted);font-weight:500}
+.nav-item.active{color:var(--brand);font-weight:700}
+.fab{width:58px;height:58px;border-radius:50%;background:var(--brand);color:#fff;margin:-30px auto 0;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(15,107,90,.35);border:4px solid var(--bg)}
+.fab .ico{width:24px;height:24px}
+
+/* auth pages */
+.auth{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.auth-hero{background:var(--brand);color:#fff;padding:48px 24px 56px;border-radius:0 0 28px 28px;text-align:center}
+.auth-hero img{width:64px;height:64px;border-radius:16px;background:#fff;padding:6px;margin-bottom:14px}
+.auth-hero h1{font-size:26px;margin-bottom:6px}
+.auth-hero p{margin:0;opacity:.9;font-size:14px}
+.auth-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  margin:-28px 20px 0;padding:22px 20px;box-shadow:0 8px 24px rgba(20,32,28,.06)}
+.auth-card label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.auth-card label:first-of-type{margin-top:0}
+.auth-card input{width:100%;height:50px;border:1px solid var(--line);border-radius:12px;
+  padding:0 14px;font-size:16px;font-family:inherit;background:var(--bg);color:var(--ink)}
+.auth-card input:focus{outline:2px solid var(--brand);outline-offset:1px;background:#fff}
+.btn-primary{width:100%;height:52px;margin-top:20px;border:0;border-radius:14px;background:var(--brand);
+  color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+.auth-switch{text-align:center;font-size:14px;color:var(--muted);margin:18px 0 32px}
+.auth-switch a{color:var(--brand);font-weight:700}
+.flash{border-radius:12px;padding:12px 14px;font-size:14px;margin:0 20px 14px;position:relative;z-index:1}
+.flash.error{background:var(--absent-bg);color:var(--absent-ink)}
+.flash.success{background:var(--present-bg);color:var(--present-ink)}
+.auth-card .flash{margin:0 0 14px}

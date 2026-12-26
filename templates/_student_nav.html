@@ -1,0 +1,26 @@
+<nav class="bottom-nav">
+  <div class="row">
+    <a class="nav-item {{ 'active' if active == 'home' }}" href="{{ url_for('student_dashboard') }}">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home
+    </a>
+    <a class="nav-item {{ 'active' if active == 'courses' }}" href="{{ url_for('student_courses') }}">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4z"/></svg>Courses
+    </a>
+    <a href="{{ checkin_url or url_for('student_dashboard') }}" aria-label="Scan QR to check in">
+      <span class="fab">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>
+      </span>
+    </a>
+    <a class="nav-item {{ 'active' if active == 'history' }}" href="{{ url_for('student_history') }}">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History
+    </a>
+    <a class="nav-item {{ 'active' if active == 'profile' }}" href="{{ url_for('student_profile') }}">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile
+    </a>
+  </div>
+</nav>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js");
+  }
+</script>
