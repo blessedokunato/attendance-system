@@ -6,10 +6,6 @@
 </head>
 <body>
 {% set active = 'home' %}
-{% if open_sessions %}
-  {# PASTE your existing check-in link here: copy whatever is inside href="..." on the old "Check in now" button #}
-  {% set checkin_url = url_for('mark_attendance') %}
-{% endif %}
 
 <main class="portal">
 
@@ -25,7 +21,7 @@
     </button>
   </header>
 
-  
+  {% if open_sessions %}
   {% set cur = open_sessions[0] %}
   <section class="checkin">
     <div class="checkin-top">
@@ -33,7 +29,7 @@
       <span class="pill-badge">Check-in open</span>
     </div>
     <h2>{{ cur.semester.course.name }}</h2>
-    <p class="meta">{{ cur.topic }} · closes {{ cur.end_time | to_wat }}</p>
+    <p class="meta">{{ cur.topic }} · closes {{ (cur.end_time | to_wat).strftime('%H:%M') }}</p>
     <a class="scan-btn" href="{{ url_for('student_scan') }}">
       <svg class="ico" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg>
       Scan QR to check in
@@ -75,7 +71,7 @@
     <span class="bar"></span>
     <div class="info">
       <h3>{{ s.semester.course.name }}</h3>
-      <p>{{ s.topic }} · {{ s.start_time | to_wat }} – {{ s.end_time | to_wat }}</p>
+      <p>{{ s.topic }} · {{ (s.start_time | to_wat).strftime('%H:%M') }} – {{ (s.end_time | to_wat).strftime('%H:%M') }}</p>
     </div>
     <span class="chip {{ s.status }}">{{ s.status | capitalize }}</span>
   </article>

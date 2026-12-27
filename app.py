@@ -62,6 +62,7 @@ class StudentUser(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     matric_number = db.Column(db.String(50), unique=True, nullable=False)
     name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120)) 
     password = db.Column(db.String(200), nullable=False)    
 
 class Course(db.Model):
@@ -159,6 +160,7 @@ def student_signup():
     if request.method == 'POST':
         matric_number = request.form['matric_number'].strip()
         name = request.form['name'].strip()
+        email = request.form['email'].strip().lower()
         password = request.form['password']
 
         # Must already exist on at least one lecturer's roster
@@ -173,7 +175,7 @@ def student_signup():
             return redirect(url_for('student_login'))
 
         hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
-        new_account = StudentUser(matric_number=matric_number, name=name, password=hashed_password)
+        new_account = StudentUser(matric_number=matric_number, name=name, email=email, password=hashed_password)
         db.session.add(new_account)
         db.session.commit()
 
@@ -211,6 +213,61 @@ def student_logout():
 def get_enrolled_students(matric_number):
     """All roster rows (across semesters/courses) matching this student's matric number."""
     return Student.query.filter_by(matric_number=matric_number).all()
+
+@app.route('/student/forgot_password', methods=['GET', 'POST'])
+@limiter.limit("5 per hour")
+def student_forgot_password():
+    if request.method == 'POST':
+        matric_number = request.form['matric_number'].strip()
+        account = StudentUser.query.filter_by(matric_number=matric_number).first()
+
+        if account and account.email:
+            token = serializer.dumps(
+                {'matric': account.matric_number, 'pw': account.password[-12:]},
+                salt='student-password-reset'
+            )
+            reset_url = url_for('student_reset_password', token=token, _external=True)
+
+            msg = Message('Reset Your Attendora Password',
+                          sender=app.config['MAIL_USERNAME'],
+                          recipients=[account.email])
+            msg.body = f'''Hi {account.name},
+
+You requested a password reset. Click the link below to set a new password:
+
+{reset_url}
+
+This link expires in 30 minutes and works once. If you didn't request this, you can safely ignore this email.
+'''
+            mail.send(msg)
+
+        flash('If that matric number has an account with an email on file, a reset link has been sent.')
+        return redirect(url_for('student_login'))
+
+    return render_template('student_forgot_password.html')
+
+
+@app.route('/student/reset_password/<token>', methods=['GET', 'POST'])
+def student_reset_password(token):
+    try:
+        data = serializer.loads(token, salt='student-password-reset', max_age=1800)
+    except Exception:
+        flash('This reset link is invalid or has expired. Please request a new one.', 'error')
+        return redirect(url_for('student_forgot_password'))
+
+    account = StudentUser.query.filter_by(matric_number=data['matric']).first()
+    if not account or account.password[-12:] != data['pw']:
+        flash('This reset link has already been used. Please request a new one.', 'error')
+        return redirect(url_for('student_forgot_password'))
+
+    if request.method == 'POST':
+        new_password = request.form['password']
+        account.password = bcrypt.generate_password_hash(new_password).decode('utf-8')
+        db.session.commit()
+        flash('Password updated! Please log in.')
+        return redirect(url_for('student_login'))
+
+    return render_template('student_reset_password.html', token=token)
 
 @app.route('/sw.js')
 def service_worker():
