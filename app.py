@@ -2,6 +2,9 @@ import os
 import csv
 import random
 import qrcode
+import json
+import threading
+from pywebpush import webpush, WebPushException
 from io import StringIO, BytesIO
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, send_from_directory, url_for, session, Response, flash
@@ -63,7 +66,14 @@ class StudentUser(db.Model):
     matric_number = db.Column(db.String(50), unique=True, nullable=False)
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120)) 
-    password = db.Column(db.String(200), nullable=False)    
+    password = db.Column(db.String(200), nullable=False)   
+
+class PushSubscription(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    student_user_id = db.Column(db.Integer, db.ForeignKey('student_user.id'), nullable=False)
+    endpoint = db.Column(db.Text, unique=True, nullable=False)
+    p256dh = db.Column(db.String(200), nullable=False)
+    auth = db.Column(db.String(100), nullable=False)     
 
 class Course(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -438,6 +448,91 @@ def reset_password(token):
 
     return render_template('reset_password.html', token=token)
 
+
+@app.context_processor
+def inject_vapid():
+    return {'vapid_public_key': os.environ.get('VAPID_PUBLIC_KEY', '')}
+
+
+def notify_session_started(session_id):
+    """Send a push notification to every registered student in the session's class."""
+    if not os.environ.get('VAPID_PRIVATE_KEY'):
+        return
+    with app.app_context():
+        att = AttendanceSession.query.get(session_id)
+        if not att:
+            return
+
+        matrics = [s.matric_number for s in Student.query.filter_by(semester_id=att.semester_id).all()]
+        if not matrics:
+            return
+        account_ids = [a.id for a in StudentUser.query.filter(StudentUser.matric_number.in_(matrics)).all()]
+        if not account_ids:
+            return
+        subs = PushSubscription.query.filter(PushSubscription.student_user_id.in_(account_ids)).all()
+
+        payload = json.dumps({
+            'title': 'Class in session',
+            'body': f'{att.semester.course.name}: {att.topic}. Check-in is open.',
+            'url': '/student/dashboard'
+        })
+
+        dead = []
+        for sub in subs:
+            try:
+                webpush(
+                    subscription_info={'endpoint': sub.endpoint,
+                                       'keys': {'p256dh': sub.p256dh, 'auth': sub.auth}},
+                    data=payload,
+                    vapid_private_key=os.environ['VAPID_PRIVATE_KEY'],
+                    vapid_claims={'sub': 'mailto:' + (os.environ.get('MAIL_USERNAME') or 'admin@example.com')}
+                )
+            except WebPushException as e:
+                # 404/410 means the phone no longer accepts notifications
+                if e.response is not None and e.response.status_code in (404, 410):
+                    dead.append(sub)
+            except Exception:
+                pass
+
+        for sub in dead:
+            db.session.delete(sub)
+        if dead:
+            db.session.commit()
+
+
+@app.route('/student/push/subscribe', methods=['POST'])
+def push_subscribe():
+    if 'student_id' not in session:
+        return {'ok': False}, 401
+    data = request.get_json(silent=True) or {}
+    keys = data.get('keys') or {}
+    endpoint, p256dh, auth = data.get('endpoint'), keys.get('p256dh'), keys.get('auth')
+    if not (endpoint and p256dh and auth):
+        return {'ok': False}, 400
+
+    sub = PushSubscription.query.filter_by(endpoint=endpoint).first()
+    if sub:
+        sub.student_user_id = session['student_id']
+        sub.p256dh, sub.auth = p256dh, auth
+    else:
+        db.session.add(PushSubscription(student_user_id=session['student_id'],
+                                        endpoint=endpoint, p256dh=p256dh, auth=auth))
+    db.session.commit()
+    return {'ok': True}
+
+
+@app.route('/student/push/unsubscribe', methods=['POST'])
+def push_unsubscribe():
+    if 'student_id' not in session:
+        return {'ok': False}, 401
+    data = request.get_json(silent=True) or {}
+    sub = PushSubscription.query.filter_by(endpoint=data.get('endpoint'),
+                                           student_user_id=session['student_id']).first()
+    if sub:
+        db.session.delete(sub)
+        db.session.commit()
+    return {'ok': True}
+
 # ---------- COURSES ----------
 
 @app.route('/create_course', methods=['GET', 'POST'])
@@ -647,6 +742,7 @@ def create_session(semester_id):
         )
         db.session.add(new_session)
         db.session.commit()
+        threading.Thread(target=notify_session_started, args=(new_session.id,), daemon=True).start()
         return redirect(url_for('session_created', session_id=new_session.id))
 
     return render_template('create_session.html', semester=semester)

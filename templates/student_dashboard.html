@@ -16,10 +16,11 @@
       <p class="hello">{{ greeting }}</p>
       <h1>{{ session['student_name'] }}</h1>
     </div>
-    <button class="bell" type="button" aria-label="Notifications">
+        <button class="bell" id="bellBtn" type="button" aria-label="Class notifications" data-key="{{ vapid_public_key }}">
       <svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
     </button>
   </header>
+    <p class="toast" id="toast" hidden></p>
 
   {% if open_sessions %}
   {% set cur = open_sessions[0] %}
@@ -82,5 +83,73 @@
 </main>
 
 {% include '_student_nav.html' %}
+<script>
+(function () {
+  var btn = document.getElementById('bellBtn');
+  var toast = document.getElementById('toast');
+  var key = btn.dataset.key;
+
+  function say(text) {
+    toast.textContent = text;
+    toast.hidden = false;
+    clearTimeout(say.timer);
+    say.timer = setTimeout(function () { toast.hidden = true; }, 3500);
+  }
+
+  function keyToBytes(b64) {
+    var pad = '='.repeat((4 - b64.length % 4) % 4);
+    var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function setOn(on) { btn.classList.toggle('on', on); }
+
+  var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && key;
+  if (!supported) {
+    btn.addEventListener('click', function () {
+      say('Notifications are not available here. On iPhone, add Attendora to your Home Screen first.');
+    });
+    return;
+  }
+
+  navigator.serviceWorker.ready.then(function (reg) {
+    reg.pushManager.getSubscription().then(function (sub) {
+      setOn(!!sub && Notification.permission === 'granted');
+    });
+
+    btn.addEventListener('click', function () {
+      reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) {
+          return fetch('/student/push/unsubscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: sub.endpoint })
+          }).then(function () { return sub.unsubscribe(); })
+            .then(function () { setOn(false); say('Notifications turned off'); });
+        }
+
+        return Notification.requestPermission().then(function (perm) {
+          if (perm !== 'granted') {
+            say('Notifications are blocked. Allow them in your browser settings.');
+            return;
+          }
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: keyToBytes(key)
+          }).then(function (s) {
+            return fetch('/student/push/subscribe', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(s.toJSON())
+            });
+          }).then(function () { setOn(true); say("You'll be notified when a class opens"); });
+        });
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>

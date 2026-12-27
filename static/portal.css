@@ -129,3 +129,8 @@ a{text-decoration:none;color:inherit}
   box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 .scan-status{text-align:center;color:var(--muted);font-size:14px;margin-top:16px}
 .scan-status.error{color:var(--absent-ink)}
+
+/* notification bell + toast */
+.bell.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#14201C;color:#fff;
+  padding:12px 16px;border-radius:12px;font-size:14px;max-width:90%;z-index:30;margin:0;text-align:center}
