@@ -308,7 +308,8 @@ def student_dashboard():
             if is_open:
                 open_sessions.append(s)
             if to_wat(s.start_time).date() == to_wat(now).date():
-                today_sessions.append({'session': s, 'is_open': is_open})
+                s.is_open = is_open
+                today_sessions.append(s)
 
     # Attendance stats across everything this student is enrolled in
     total_sessions = AttendanceSession.query.filter(
