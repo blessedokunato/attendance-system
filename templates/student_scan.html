@@ -22,7 +22,7 @@
 
 {% include '_student_nav.html' %}
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="{{ url_for('static', filename='jsQR.js') }}"></script>
 <script>
 (function () {
   var video = document.getElementById('video');
@@ -33,6 +33,13 @@
   var finished = false;
   var lastWarn = 0;
 
+  // Use the phone's built-in QR reader when it has one
+  var detector = null;
+  if ('BarcodeDetector' in window) {
+    try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+  }
+  var haveJsQR = (typeof jsQR === 'function');
+
   function setStatus(text, isError) {
     statusEl.textContent = text;
     statusEl.className = 'scan-status' + (isError ? ' error' : '');
@@ -42,36 +49,66 @@
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); }
   }
 
-  // Accept only links to our own check-in pages
+  function warn(text) {
+    var now = Date.now();
+    if (now - lastWarn > 2500) { setStatus(text, true); lastWarn = now; }
+  }
+
   function handleCode(text) {
     var url;
-    try { url = new URL(text); } catch (e) { return false; }
-    if (url.hostname !== location.hostname) return false;
-    if (!/^\/session\/\d+\/mark\/?$/.test(url.pathname)) return false;
+    try { url = new URL(text); } catch (e) { warn('That is not an Attendora QR code. Try again.'); return; }
+
+    if (!/^\/session\/\d+\/mark\/?$/.test(url.pathname)) {
+      warn('That is not an Attendora QR code. Try again.');
+      return;
+    }
+    if (url.hostname !== location.hostname) {
+      warn('This code belongs to ' + url.hostname + ', not this site. Ask your lecturer to start the session on ' + location.hostname + '.');
+      return;
+    }
     finished = true;
     stopCamera();
     setStatus('Code found. Opening check-in…');
     location.href = url.pathname;
-    return true;
   }
 
-  function tick() {
-    if (finished) return;
-    if (video.readyState === video.HAVE_ENOUGH_DATA) {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      var code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-      if (code && code.data && !handleCode(code.data)) {
-        var now = Date.now();
-        if (now - lastWarn > 2500) {
-          setStatus('That is not an Attendora QR code. Try again.', true);
-          lastWarn = now;
-        }
-      }
+  function readFrameJsQR() {
+    var vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return null;
+    var scale = Math.min(1, 800 / Math.max(vw, vh));
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    var code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+    return code ? code.data : null;
+  }
+
+  function scanOnce() {
+    if (video.readyState < 2) return Promise.resolve(null);
+    if (detector) {
+      return detector.detect(video).then(function (codes) {
+        return codes.length ? codes[0].rawValue : null;
+      }).catch(function () {
+        detector = null;               // fall back to the library
+        return null;
+      });
     }
-    requestAnimationFrame(tick);
+    try { return Promise.resolve(readFrameJsQR()); } catch (e) { return Promise.resolve(null); }
+  }
+
+  function loop() {
+    if (finished) return;
+    scanOnce().then(function (text) {
+      if (text) handleCode(text);
+    }).then(function () {
+      if (!finished) setTimeout(loop, 120);
+    });
+  }
+
+  if (!detector && !haveJsQR) {
+    setStatus('The scanner could not load. Reload the page, or scan with your phone\'s camera app.', true);
+    return;
   }
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -87,7 +124,7 @@
     })
     .then(function () {
       setStatus('Looking for a QR code…');
-      requestAnimationFrame(tick);
+      loop();
     })
     .catch(function () {
       setStatus('Camera access was blocked. Allow the camera for this site in your browser settings, or scan with your phone\'s camera app.', true);
