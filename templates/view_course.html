@@ -24,6 +24,7 @@
 
         <div class="nav-links">
             <p><a href="{{ url_for('create_semester', course_id=course.id) }}">+ Add Semester</a></p>
+            <p><a href="{{ url_for('course_settings', course_id=course.id) }}">Attendance Settings</a></p>
             <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
         </div>
 

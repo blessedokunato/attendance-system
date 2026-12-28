@@ -142,3 +142,5 @@ a.class-card{color:inherit}
 .pill.total{background:#EEF0EF;color:#4B5753}
 .class-card.open .bar{background:var(--brand)}
 .chip.open{background:var(--present-bg);color:var(--present-ink)}
+
+.ring.below .bar{stroke:#D9544B}

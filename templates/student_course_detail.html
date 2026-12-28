@@ -6,6 +6,7 @@
 </head>
 <body>
 {% set active = 'courses' %}
+{% set req = row.semester.course.required_percentage %}
 <main class="portal">
   <a class="back" href="{{ url_for('student_courses') }}">‹ All courses</a>
 
@@ -15,7 +16,7 @@
   </header>
 
   <section class="stats">
-    <div class="ring">
+    <div class="ring {{ 'below' if stats.total and stats.percentage < req }}">
       <svg viewBox="0 0 120 120">
         <circle class="track" cx="60" cy="60" r="54"/>
         <circle class="bar" cx="60" cy="60" r="54"
@@ -24,7 +25,7 @@
       <span>{{ stats.percentage }}%</span>
     </div>
     <div class="stats-right">
-      <p>Attendance in this course</p>
+        <p>Attendance (required {{ req }}%)</p>
       <div class="pills">
         <div class="pill present"><b>{{ '%02d'|format(stats.present) }}</b><small>Present</small></div>
         <div class="pill absent"><b>{{ '%02d'|format(stats.absent) }}</b><small>Absent</small></div>

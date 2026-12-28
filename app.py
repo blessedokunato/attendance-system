@@ -79,6 +79,7 @@ class Course(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)  # e.g. "CSC 301 - Data Structures"
     teacher_id = db.Column(db.Integer, db.ForeignKey('teacher.id'), nullable=False)
+    required_percentage = db.Column(db.Integer, nullable=False, default=75, server_default='75')   # <-- add
 
 class Semester(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -600,7 +601,12 @@ def create_course():
 
     if request.method == 'POST':
         name = request.form['name']
-        new_course = Course(name=name, teacher_id=session['teacher_id'])
+        try:
+            required = int(request.form.get('required_percentage', 75))
+        except ValueError:
+            required = 75
+        required = min(max(required, 1), 100)
+        new_course = Course(name=name, teacher_id=session['teacher_id'], required_percentage=required)
         db.session.add(new_course)
         db.session.commit()
         flash(f'Course "{name}" created.')
@@ -619,6 +625,32 @@ def view_course(course_id):
 
     semesters = Semester.query.filter_by(course_id=course.id).all()
     return render_template('view_course.html', course=course, semesters=semesters)
+
+@app.route('/course/<int:course_id>/settings', methods=['GET', 'POST'])
+def course_settings(course_id):
+    if 'teacher_id' not in session:
+        return redirect(url_for('login'))
+
+    course = Course.query.get_or_404(course_id)
+    if course.teacher_id != session['teacher_id']:
+        return "Not authorized", 403
+
+    if request.method == 'POST':
+        try:
+            value = int(request.form['required_percentage'])
+        except (ValueError, KeyError):
+            value = None
+
+        if value is None or not (1 <= value <= 100):
+            flash('Enter a whole number between 1 and 100.', 'error')
+            return redirect(url_for('course_settings', course_id=course.id))
+
+        course.required_percentage = value
+        db.session.commit()
+        flash('Attendance requirement updated.')
+        return redirect(url_for('view_course', course_id=course.id))
+
+    return render_template('course_settings.html', course=course)
 
 # ---------- SEMESTERS ----------
 

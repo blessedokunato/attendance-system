@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendora | Attendance Settings</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body>
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                {% if category == 'error' %}
+                    <div style="background:#F8E3E0; color:#A32A22; padding:12px 16px; border-radius:8px; margin-bottom:20px;">
+                        <p style="margin:0;">{{ message }}</p>
+                    </div>
+                {% else %}
+                    <div style="background:#E3F0EC; color:#0F5A4A; padding:12px 16px; border-radius:8px; margin-bottom:20px;">
+                        <p style="margin:0;">{{ message }}</p>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endwith %}
+
+        <p style="color:#5E6B66; font-size:13px; margin-bottom:4px;">{{ course.name }}</p>
+        <h2>Attendance Settings</h2>
+
+        <form method="POST">
+            <label for="rp">Required attendance (%)</label>
+            <input id="rp" type="number" name="required_percentage" min="1" max="100" value="{{ course.required_percentage }}" required>
+            <p style="color:#5E6B66; font-size:13px;">Students at or above this percentage show as green. Below it, they show as red.</p>
+            <button type="submit">Save</button>
+        </form>
+
+        <div class="nav-links">
+            <p><a href="{{ url_for('view_course', course_id=course.id) }}">Back to Course</a></p>
+        </div>
+    </div>
+</body>
+</html>

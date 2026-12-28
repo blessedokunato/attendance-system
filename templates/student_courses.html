@@ -22,7 +22,7 @@
     {% if c.total == 0 %}
       <span class="chip">No classes yet</span>
     {% else %}
-      <span class="chip {{ 'present' if c.percentage >= 75 else 'absent' }}">{{ c.percentage }}%</span>
+        <span class="chip {{ 'present' if c.percentage >= c.row.semester.course.required_percentage else 'absent' }}">{{ c.percentage }}%</span>
     {% endif %}
   </a>
   {% else %}
