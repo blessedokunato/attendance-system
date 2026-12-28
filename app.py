@@ -713,8 +713,42 @@ def view_course(course_id):
     if course.teacher_id != session['teacher_id']:
         return "Not authorized", 403
 
-    semesters = Semester.query.filter_by(course_id=course.id).all()
-    return render_template('view_course.html', course=course, semesters=semesters)
+    semesters = Semester.query.filter_by(course_id=course.id).order_by(Semester.id.desc()).all()
+    required = course.required_percentage or 75
+
+    cards = []
+    all_students = set()
+    for sem in semesters:
+        roster = Student.query.filter_by(semester_id=sem.id).all()
+        sessions_list = AttendanceSession.query.filter_by(semester_id=sem.id).all()
+        n_students = len(roster)
+        n_sessions = len(sessions_list)
+        all_students.update(s.matric_number for s in roster)
+
+        average = None
+        if n_students and n_sessions:
+            ids = [s.id for s in sessions_list]
+            attended = AttendanceRecord.query.filter(
+                AttendanceRecord.session_id.in_(ids)
+            ).count()
+            average = min(100, round(attended / (n_students * n_sessions) * 100))
+
+        cards.append({
+            'semester': sem,
+            'students': n_students,
+            'sessions': n_sessions,
+            'average': average,
+            'below': average is not None and average < required,
+        })
+
+    return render_template(
+        'view_course.html',
+        course=course,
+        cards=cards,
+        total_students=len(all_students),
+        required=required,
+        late_after=course.late_after_minutes or 15,
+    )
 
 @app.route('/course/<int:course_id>/settings', methods=['GET', 'POST'])
 def course_settings(course_id):
@@ -774,14 +808,38 @@ def view_semester(semester_id):
     if semester.course.teacher_id != session['teacher_id']:
         return "Not authorized", 403
 
-    students = Student.query.filter_by(semester_id=semester.id).all()
-    sessions = AttendanceSession.query.filter_by(semester_id=semester.id).all()
+    now = datetime.utcnow()
+    students = Student.query.filter_by(semester_id=semester.id).order_by(Student.name).all()
+    all_sessions = AttendanceSession.query.filter_by(
+        semester_id=semester.id
+    ).order_by(AttendanceSession.id.desc()).all()
+
+    total = len(students)
+    session_rows = []
+    live = None
+    for s in all_sessions:
+        records = AttendanceRecord.query.filter_by(session_id=s.id).all()
+        late = sum(1 for r in records if is_late(r, s))
+        attended = len(records)
+        row = {
+            'session': s,
+            'is_open': s.end_time > now,
+            'attended': attended,
+            'present': attended - late,
+            'late': late,
+            'absent': max(total - attended, 0),
+        }
+        session_rows.append(row)
+        if row['is_open'] and live is None:
+            live = row
+
     return render_template(
         'view_semester.html',
         semester=semester,
         students=students,
-        sessions=sessions,
-        now=datetime.utcnow()
+        session_rows=session_rows,
+        live=live,
+        total=total,
     )
 
 # ---------- STUDENTS ----------

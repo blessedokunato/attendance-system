@@ -4,19 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | Add Semester</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        <h2>Add a Semester to {{ course.name }}</h2>
-        <form method="POST">
-            <label for="name">Semester Name:</label>
+<div class="portal narrow">
+    <a class="crumb" href="{{ url_for('view_course', course_id=course.id) }}">‹ {{ course.name }}</a>
+    <h1 class="t-title">Add a semester</h1>
+    <div class="t-sub">{{ course.name }}</div>
+
+    <form method="POST" class="form-card">
+        <div class="field">
+            <label for="name">Semester name</label>
             <input type="text" id="name" name="name" placeholder="e.g. First Semester 2025/2026" required>
+        </div>
+
+        <div class="form-actions">
             <button type="submit">Create</button>
-        </form>
-        <p><a href="{{ url_for('view_course', course_id=course.id) }}">Back to Course</a></p>
-    </div>
+            <a href="{{ url_for('view_course', course_id=course.id) }}">Cancel</a>
+        </div>
+    </form>
+</div>
 </body>
 </html>

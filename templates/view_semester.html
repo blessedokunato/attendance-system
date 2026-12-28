@@ -4,78 +4,111 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | {{ semester.name }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
-                    {% for message in messages %}
-                        <p style="margin:0;">{{ message }}</p>
-                    {% endfor %}
+<div class="portal wide">
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <a class="crumb" href="{{ url_for('view_course', course_id=semester.course.id) }}">‹ {{ semester.course.name }}</a>
+
+    <div class="t-head">
+        <h1 class="t-title">{{ semester.name }}</h1>
+    </div>
+
+    {% if live %}
+    <div class="live-card">
+        <div>
+            <div class="tag">CLASS IN SESSION</div>
+            <div class="ttl">{{ live.session.topic }}</div>
+            <div class="sub">{{ live.attended }} of {{ total }} students have checked in</div>
+        </div>
+        <div class="t-actions">
+            <a class="btn-light" href="{{ url_for('session_results', session_id=live.session.id) }}">Live results</a>
+            <form method="POST" action="{{ url_for('end_session', session_id=live.session.id) }}" style="margin:0" data-confirm="End this session now?">
+                <button type="submit" class="btn-line">End session</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="t-actions">
+        <a class="btn-pill-solid" href="{{ url_for('create_session', semester_id=semester.id) }}">Start new session</a>
+        <a class="btn-pill" href="{{ url_for('add_student', semester_id=semester.id) }}">Add student</a>
+        <a class="btn-pill" href="{{ url_for('bulk_upload_students', semester_id=semester.id) }}">Bulk upload</a>
+        <a class="btn-pill" href="{{ url_for('semester_summary', semester_id=semester.id) }}">Attendance summary</a>
+    </div>
+
+    <div class="t-cols">
+
+        <div class="t-card">
+            <h2>Sessions <small>{{ session_rows|length }}</small></h2>
+            {% if session_rows %}
+                {% for r in session_rows %}
+                <div class="row-item">
+                    <div>
+                        <div class="n">{{ r.session.topic }}</div>
+                        <div class="d">
+                            {{ (r.session.start_time|to_wat).strftime('%a %d %b, %I:%M %p') }}
+                            · {{ r.present }} present, {{ r.late }} late, {{ r.absent }} absent
+                        </div>
+                    </div>
+                    {% if r.is_open %}
+                        <span class="chip">Ongoing</span>
+                    {% else %}
+                        <a class="row-link" href="{{ url_for('session_results', session_id=r.session.id) }}">Results</a>
+                    {% endif %}
                 </div>
+                {% endfor %}
+            {% else %}
+                <div class="d" style="color:#5B6B64">No attendance sessions yet.</div>
             {% endif %}
-        {% endwith %}
-
-        <p style="color:#9ca3af; font-size:13px; margin-bottom:4px;">{{ semester.course.name }}</p>
-        <h2>{{ semester.name }}</h2>
-
-        <div class="nav-links">
-            <p><a href="{{ url_for('add_student', semester_id=semester.id) }}">+ Add Student</a></p>
-            <p><a href="{{ url_for('bulk_upload_students', semester_id=semester.id) }}"> Bulk Upload (CSV)</a></p>
-            <p><a href="{{ url_for('create_session', semester_id=semester.id) }}">+ Start Attendance Session</a></p>
-            <p><a href="{{ url_for('semester_summary', semester_id=semester.id) }}"> Attendance Summary</a></p>
-            <p><a href="{{ url_for('view_course', course_id=semester.course.id) }}">Back to Course</a></p>
         </div>
 
-        <h3>Registered Students</h3>
-        {% if students %}
-            <table>
-                <tr>
-                    <th>Name</th>
-                    <th>Matric Number</th>
-                    <th>Actions</th>
-                </tr>
+        <div class="t-card">
+            <h2>Students <small>{{ total }}</small></h2>
+            {% if students %}
                 {% for student in students %}
-                <tr>
-                    <td>{{ student.name }}</td>
-                    <td>{{ student.matric_number }}</td>
-                    <td>
+                <div class="stu-row">
+                    <div class="who2">
+                        <div class="av">{{ (student.name.split()|map('first')|join)[:2]|upper }}</div>
+                        <div>
+                            <div class="n">{{ student.name }}</div>
+                            <div class="m">{{ student.matric_number }}</div>
+                        </div>
+                    </div>
+                    <div class="acts">
                         <a href="{{ url_for('edit_student', student_id=student.id) }}">Edit</a>
-                        &nbsp;|&nbsp;
-                        <form method="POST" action="{{ url_for('delete_student', student_id=student.id) }}" style="display:inline;" onsubmit="return confirm('Delete {{ student.name }}?');">
-                            <button type="submit" style="background:#dc2626; padding:4px 10px; margin:0; font-size:13px;">Delete</button>
+                        <form method="POST" action="{{ url_for('delete_student', student_id=student.id) }}"
+                              data-confirm="Delete {{ student.name }}?">
+                            <button type="submit" class="del">Delete</button>
                         </form>
-                    </td>
-                </tr>
+                    </div>
+                </div>
                 {% endfor %}
-            </table>
-        {% else %}
-            <p>No students registered yet.</p>
-        {% endif %}
+            {% else %}
+                <div class="d" style="color:#5B6B64">No students registered yet.</div>
+            {% endif %}
+        </div>
 
-        <h3>Attendance Sessions</h3>
-        {% if sessions %}
-            <ul>
-            {% for s in sessions %}
-                <li>
-                    {{ s.topic }} —
-                    <a href="{{ url_for('session_results', session_id=s.id) }}">View Results</a>
-                    {% if s.end_time > now %}
-                        &nbsp;|&nbsp;
-                        <form method="POST" action="{{ url_for('end_session', session_id=s.id) }}" style="display:inline;" onsubmit="return confirm('End this session now?');">
-                            <button type="submit" style="background:#dc2626; padding:4px 10px; margin:0; font-size:13px;">End Now</button>
-                        </form>
-                    {% endif %}
-                </li>
-            {% endfor %}
-            </ul>
-        {% else %}
-            <p>No attendance sessions yet.</p>
-        {% endif %}
     </div>
+</div>
+<script>
+document.addEventListener('submit', function (e) {
+    var msg = e.target.getAttribute('data-confirm');
+    if (msg && !confirm(msg)) e.preventDefault();
+});
+</script>
 </body>
 </html>

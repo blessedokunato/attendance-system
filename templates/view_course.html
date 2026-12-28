@@ -4,40 +4,72 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | {{ course.name }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
-                    {% for message in messages %}
-                        <p style="margin:0;">{{ message }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+<div class="portal wide">
 
-        <h2>{{ course.name }}</h2>
-
-        <div class="nav-links">
-            <p><a href="{{ url_for('create_semester', course_id=course.id) }}">+ Add Semester</a></p>
-            <p><a href="{{ url_for('course_settings', course_id=course.id) }}">Attendance Settings</a></p>
-            <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
-        </div>
-
-        <h3>Semesters</h3>
-        {% if semesters %}
-            <ul>
-            {% for semester in semesters %}
-                <li><a href="{{ url_for('view_semester', semester_id=semester.id) }}">{{ semester.name }}</a></li>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash">{{ message }}</div>
             {% endfor %}
-            </ul>
-        {% else %}
-            <p>No semesters added yet for this course.</p>
         {% endif %}
+    {% endwith %}
+
+    <a class="crumb" href="{{ url_for('dashboard') }}">‹ Dashboard</a>
+
+    <div class="t-head">
+        <div>
+            <h1 class="t-title">{{ course.name }}</h1>
+        </div>
+        <div class="t-actions">
+            <a class="btn-pill" href="{{ url_for('course_settings', course_id=course.id) }}">Attendance settings</a>
+            <a class="btn-pill-solid" href="{{ url_for('create_semester', course_id=course.id) }}">+ New semester</a>
+        </div>
     </div>
+
+    <div class="t-tiles">
+        <div class="t-tile"><div class="k">Semesters</div><div class="v">{{ cards|length }}</div></div>
+        <div class="t-tile"><div class="k">Students</div><div class="v">{{ total_students }}</div></div>
+        <div class="t-tile green"><div class="k">Required attendance</div><div class="v">{{ required }}%</div></div>
+        <div class="t-tile amber"><div class="k">Late after</div><div class="v">{{ late_after }} min</div></div>
+    </div>
+
+    <h2 class="t-h2">Semesters</h2>
+    {% if cards %}
+        <div class="sem-grid">
+        {% for c in cards %}
+            <div class="sem-card">
+                <div class="top">
+                    {% if loop.first %}<span class="chip">Latest</span>{% else %}<span></span>{% endif %}
+                </div>
+                <div class="name">{{ c.semester.name }}</div>
+                <div class="meta">
+                    <span><b>{{ c.students }}</b> students</span>
+                    <span><b>{{ c.sessions }}</b> sessions</span>
+                </div>
+                {% if c.average is not none %}
+                    <progress class="{{ 'below' if c.below else '' }}" max="100" value="{{ c.average }}"></progress>
+                    <div class="note {{ 'below' if c.below else '' }}">
+                        {{ c.average }}% average attendance{% if c.below %}, below {{ required }}%{% endif %}
+                    </div>
+                {% else %}
+                    <progress max="100" value="0"></progress>
+                    <div class="note">No attendance yet</div>
+                {% endif %}
+                <a class="open" href="{{ url_for('view_semester', semester_id=c.semester.id) }}">Open</a>
+            </div>
+        {% endfor %}
+        </div>
+    {% else %}
+        <div class="sem-card"><div class="note">No semesters added yet for this course.</div></div>
+    {% endif %}
+
+</div>
 </body>
 </html>

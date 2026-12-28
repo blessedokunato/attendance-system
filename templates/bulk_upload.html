@@ -4,46 +4,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | Bulk Upload</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-   <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
-   <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    {% if category == 'error' %}
-                        <div style="background:#fef2f2; color:#991b1b; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #dc2626;">
-                            <p style="margin:0;">{{ message }}</p>
-                        </div>
-                    {% else %}
-                        <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
-                            <p style="margin:0;">{{ message }}</p>
-                        </div>
-                    {% endif %}
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+<div class="portal narrow">
 
-        <h2>Bulk Upload Students — {{ semester.name }}</h2>
-        <p style="color:#6b7280;">
-            Upload a CSV file with two columns: <strong>Name</strong> and <strong>Matric Number</strong>.
-            A header row is optional — if your first row says "Name, Matric Number" it'll be skipped automatically.
-        </p>
-        <p style="color:#6b7280; font-size:13px;">
-            Example:<br>
-            <code>John Adebayo, 20/1234</code><br>
-            <code>Amaka Chukwu, 20/1235</code>
-        </p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                {% if category == 'error' %}
+                    <div class="flash" style="background:#F8E3E0;color:#A32A22;">{{ message }}</div>
+                {% else %}
+                    <div class="flash">{{ message }}</div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
-        <form method="POST" enctype="multipart/form-data">
-            <label for="csv_file">CSV File:</label>
-<input type="file" id="csv_file" name="csv_file" accept=".csv" required>
+    <a class="crumb" href="{{ url_for('view_semester', semester_id=semester.id) }}">‹ {{ semester.name }}</a>
+    <h1 class="t-title">Bulk upload students</h1>
+    <div class="t-sub">{{ semester.name }}</div>
+
+    <form method="POST" enctype="multipart/form-data" class="form-card">
+        <div class="field">
+            <div class="hint" style="font-size:14px;">
+                Upload a CSV file with two columns: <strong>Name</strong> and <strong>Matric Number</strong>.
+                A header row is optional. If your first row says "Name, Matric Number" it is skipped automatically.
+            </div>
+            <div class="hint">
+                Example:<br>
+                <code>John Adebayo, 20/1234</code><br>
+                <code>Amaka Chukwu, 20/1235</code>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="csv_file">CSV file</label>
+            <input type="file" id="csv_file" name="csv_file" accept=".csv" required>
+        </div>
+
+        <div class="form-actions">
             <button type="submit">Upload</button>
-        </form>
-
-        <p><a href="{{ url_for('view_semester', semester_id=semester.id) }}">Back to Semester</a></p>
-    </div>
+            <a href="{{ url_for('view_semester', semester_id=semester.id) }}">Cancel</a>
+        </div>
+    </form>
+</div>
 </body>
 </html>

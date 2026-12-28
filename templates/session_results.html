@@ -4,60 +4,111 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | Results: {{ session.topic }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div style="background:#E3F0EC; color:#0F5A4A; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #0F6B5A;">
-                    {% for message in messages %}
-                        <p style="margin:0;">{{ message }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+{% set total = all_students|length %}
+{% set attended = present_student_ids|length %}
+{% set late_n = late_student_ids|length %}
+{% set ontime_n = attended - late_n %}
+{% set absent_n = total - attended %}
+{% set pct = ((attended / total * 100)|round|int) if total else 0 %}
+<div class="portal wide">
 
-        <h2>Results: {{ session.topic }}</h2>
-        <p>{{ semester.name }}</p>
-        <p>Window: {{ (session.start_time | to_wat).strftime('%d %b %Y, %H:%M') }} to {{ (session.end_time | to_wat).strftime('%H:%M') }} (WAT)</p>
-
-        <table>
-            <tr>
-                <th>Name</th>
-                <th>Matric Number</th>
-                <th>Status</th>
-            </tr>
-            {% for student in all_students %}
-            <tr>
-                <td>{{ student.name }}</td>
-                <td>{{ student.matric_number }}</td>
-                <td>
-                    {% if student.id in late_student_ids %}
-                        <span style="color:#8A5300; font-weight:700;">Late</span>
-                    {% elif student.id in present_student_ids %}
-                        <span style="color:#0F5A4A; font-weight:700;">Present</span>
-                    {% else %}
-                        <span style="color:#A32A22; font-weight:700;">Absent</span>
-                    {% endif %}
-                </td>
-            </tr>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash">{{ message }}</div>
             {% endfor %}
-        </table>
-
-        <p>{{ present_student_ids|length }} / {{ all_students|length }} students attended ({{ late_student_ids|length }} late)</p>
-
-        {% if session.end_time > now %}
-        <div style="margin: 20px 0; text-align:center;">
-            <p style="font-weight:600; color:#374151;">Scan to mark attendance:</p>
-            <img src="{{ url_for('session_qr', session_id=session.id) }}" alt="QR code to mark attendance" style="border:8px solid white; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:200px;">
-        </div>
         {% endif %}
+    {% endwith %}
 
-        <p><a href="{{ url_for('export_session_csv', session_id=session.id) }}">Download as CSV</a></p>
-        <p><a href="{{ url_for('view_semester', semester_id=semester.id) }}">Back to Semester</a></p>
+    <a class="crumb" href="{{ url_for('view_semester', semester_id=semester.id) }}">‹ {{ semester.name }}</a>
+
+    <div class="t-head">
+        <div>
+            <h1 class="t-title">{{ session.topic }}</h1>
+            <div class="t-sub">
+                {{ semester.name }} · {{ (session.start_time | to_wat).strftime('%d %b %Y, %H:%M') }} to {{ (session.end_time | to_wat).strftime('%H:%M') }} (WAT)
+            </div>
+        </div>
+        <div class="t-actions">
+            <a class="btn-pill-solid" href="{{ url_for('export_session_csv', session_id=session.id) }}">Export CSV</a>
+        </div>
     </div>
+
+    <div class="res-tiles">
+        <div class="res-ring">
+            <svg width="84" height="84" viewBox="0 0 120 120" role="img" aria-label="{{ pct }} percent attended">
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#E3E8E5" stroke-width="10"/>
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#0F6B5A" stroke-width="10" stroke-linecap="round"
+                        stroke-dasharray="{{ (pct * 3.393)|round(1) }} 340" transform="rotate(-90 60 60)"/>
+            </svg>
+            <div>
+                <div class="big">{{ pct }}%</div>
+                <div class="lbl">{{ attended }} of {{ total }} attended</div>
+            </div>
+        </div>
+        <div class="res-tile present"><div class="k">Present</div><div class="v">{{ ontime_n }}</div></div>
+        <div class="res-tile late"><div class="k">Late</div><div class="v">{{ late_n }}</div></div>
+        <div class="res-tile absent"><div class="k">Absent</div><div class="v">{{ absent_n }}</div></div>
+    </div>
+
+    {% if session.end_time > now %}
+    <div class="t-card qr-box" style="margin-bottom:22px">
+        <div class="cap">Scan to mark attendance</div>
+        <img src="{{ url_for('session_qr', session_id=session.id) }}" alt="QR code to mark attendance" style="margin:0 auto">
+    </div>
+    {% endif %}
+
+    <div class="t-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <h2>Students <small>{{ total }}</small></h2>
+            <div class="filter-row">
+                <button type="button" class="active" data-filter="all">All {{ total }}</button>
+                <button type="button" data-filter="present">Present</button>
+                <button type="button" data-filter="late">Late</button>
+                <button type="button" data-filter="absent">Absent</button>
+            </div>
+        </div>
+
+        {% for student in all_students %}
+            {% if student.id in late_student_ids %}
+                {% set st = 'late' %}
+            {% elif student.id in present_student_ids %}
+                {% set st = 'present' %}
+            {% else %}
+                {% set st = 'absent' %}
+            {% endif %}
+            <div class="res-row" data-status="{{ st }}">
+                <div class="who3">
+                    <div class="n">{{ student.name }}</div>
+                    <div class="m">{{ student.matric_number }}</div>
+                </div>
+                <span class="status {{ st }}">{{ st|capitalize }}</span>
+            </div>
+        {% else %}
+            <div class="m" style="color:#5B6B64">No students registered yet.</div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+document.querySelectorAll('.filter-row button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.querySelectorAll('.filter-row button').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var f = btn.getAttribute('data-filter');
+        document.querySelectorAll('.res-row').forEach(function (row) {
+            row.style.display = (f === 'all' || row.getAttribute('data-status') === f) ? '' : 'none';
+        });
+    });
+});
+</script>
 </body>
 </html>

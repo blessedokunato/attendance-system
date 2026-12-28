@@ -4,23 +4,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | Edit Student</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        <h2>Edit Student</h2>
-        <form method="POST">
-            <label for="name">Full Name:</label>
+<div class="portal narrow">
+    <a class="crumb" href="{{ url_for('view_semester', semester_id=semester.id) }}">‹ {{ semester.name }}</a>
+    <h1 class="t-title">Edit student</h1>
+
+    <form method="POST" class="form-card">
+        <div class="field">
+            <label for="name">Full name</label>
             <input type="text" id="name" name="name" value="{{ student.name }}" required>
+        </div>
 
-            <label for="matric_number">Matric Number:</label>
+        <div class="field">
+            <label for="matric_number">Matric number</label>
             <input type="text" id="matric_number" name="matric_number" value="{{ student.matric_number }}" required>
+        </div>
 
-            <button type="submit">Save Changes</button>
-        </form>
-        <p><a href="{{ url_for('view_semester', semester_id=semester.id) }}">Back to Semester</a></p>
-    </div>
+        <div class="form-actions">
+            <button type="submit">Save changes</button>
+            <a href="{{ url_for('view_semester', semester_id=semester.id) }}">Cancel</a>
+        </div>
+    </form>
+</div>
 </body>
 </html>

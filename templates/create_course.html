@@ -4,21 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | Create Course</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        <h2>Create a New Course</h2>
-        <form method="POST">
-            <label for="name">Course Name:</label>
+<div class="portal narrow">
+    <a class="crumb" href="{{ url_for('dashboard') }}">‹ Dashboard</a>
+    <h1 class="t-title">Create a new course</h1>
+
+    <form method="POST" class="form-card">
+        <div class="field">
+            <label for="name">Course name</label>
             <input type="text" id="name" name="name" placeholder="e.g. CSC 301 - Data Structures" required>
+        </div>
+
+        <div class="field">
             <label for="rp">Required attendance (%)</label>
             <input id="rp" type="number" name="required_percentage" min="1" max="100" value="75" required>
+            <div class="hint">Students below this percentage are flagged as at risk.</div>
+        </div>
+
+        <div class="form-actions">
             <button type="submit">Create</button>
-        </form>
-        <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
-    </div>
+            <a href="{{ url_for('dashboard') }}">Cancel</a>
+        </div>
+    </form>
+</div>
 </body>
 </html>

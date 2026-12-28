@@ -4,24 +4,55 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Attendora | Session Started</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 </head>
 <body>
-    <div class="container">
-        <h2>Attendance Session Started!</h2>
-        <p><strong>{{ session.topic }}</strong></p>
-        <p>Share this link with your students:</p>
-        <p><a href="{{ url_for('mark_attendance', session_id=session.id, _external=True) }}">
-            {{ url_for('mark_attendance', session_id=session.id, _external=True) }}
-        </a></p>
-        <p>This link works until: {{ session.end_time | to_wat }} (WAT)</p>
-        <div style="margin: 24px 0; text-align:center;">
-    <p style="font-weight:600; color:#374151;">Or let students scan this:</p>
-    <img src="{{ url_for('session_qr', session_id=session.id) }}" alt="QR code to mark attendance" style="border:8px solid white; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
-</div>
-        <p><a href="{{ url_for('view_semester', semester_id=session.semester_id) }}">Back to Semester</a></p>
+<div class="portal narrow">
+
+    <div class="live-card" style="margin-top:8px">
+        <div>
+            <div class="tag">SESSION STARTED</div>
+            <div class="ttl">{{ session.topic }}</div>
+            <div class="sub">Open until {{ (session.end_time | to_wat).strftime('%I:%M %p') }} (WAT)</div>
+        </div>
     </div>
+
+    <div class="form-card" style="margin-top:0">
+        <div class="field">
+            <label>Share this link with your students</label>
+            <div class="link-box" id="link-text">{{ url_for('mark_attendance', session_id=session.id, _external=True) }}</div>
+            <div class="form-actions" style="margin-top:4px">
+                <button type="button" id="copy-btn">Copy link</button>
+            </div>
+        </div>
+
+        <div class="qr-box">
+            <div class="cap">Or let students scan this</div>
+            <img src="{{ url_for('session_qr', session_id=session.id) }}" alt="QR code to mark attendance">
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('session_results', session_id=session.id) }}">Live results</a>
+            <a href="{{ url_for('view_semester', semester_id=session.semester_id) }}">Back to semester</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('copy-btn').addEventListener('click', function () {
+    var btn = this;
+    var text = document.getElementById('link-text').textContent.trim();
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = 'Copy link'; }, 1800);
+        });
+    }
+});
+</script>
 </body>
 </html>
