@@ -17,7 +17,7 @@
     <span class="bar"></span>
     <div class="info">
       <h3>{{ c.row.semester.course.name }}</h3>
-      <p>{{ c.row.semester.name }} · {{ c.present }}/{{ c.total }} classes attended</p>
+        <p>{{ c.row.semester.name }} · {{ c.present + c.late }}/{{ c.total }} classes attended</p>
     </div>
     {% if c.total == 0 %}
       <span class="chip">No classes yet</span>

@@ -144,3 +144,6 @@ a.class-card{color:inherit}
 .chip.open{background:var(--present-bg);color:var(--present-ink)}
 
 .ring.below .bar{stroke:#D9544B}
+
+.class-card.late .bar{background:#E0A100}
+.chip.late{background:var(--late-bg);color:var(--late-ink)}

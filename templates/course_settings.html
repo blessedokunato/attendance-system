@@ -30,6 +30,9 @@
             <label for="rp">Required attendance (%)</label>
             <input id="rp" type="number" name="required_percentage" min="1" max="100" value="{{ course.required_percentage }}" required>
             <p style="color:#5E6B66; font-size:13px;">Students at or above this percentage show as green. Below it, they show as red.</p>
+            <label for="la">Mark as late after (minutes)</label>
+            <input id="la" type="number" name="late_after_minutes" min="1" max="240" value="{{ course.late_after_minutes }}" required>
+            <p style="color:#5E6B66; font-size:13px;">Students who check in more than this many minutes after the session starts are marked Late. Late still counts as attended.</p>
             <button type="submit">Save</button>
         </form>
 

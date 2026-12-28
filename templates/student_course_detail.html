@@ -26,10 +26,10 @@
     </div>
     <div class="stats-right">
         <p>Attendance (required {{ req }}%)</p>
-      <div class="pills">
+        <div class="pills">
         <div class="pill present"><b>{{ '%02d'|format(stats.present) }}</b><small>Present</small></div>
+        <div class="pill late"><b>{{ '%02d'|format(stats.late) }}</b><small>Late</small></div>
         <div class="pill absent"><b>{{ '%02d'|format(stats.absent) }}</b><small>Absent</small></div>
-        <div class="pill total"><b>{{ '%02d'|format(stats.total) }}</b><small>Classes</small></div>
       </div>
     </div>
   </section>

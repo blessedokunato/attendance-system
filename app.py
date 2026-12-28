@@ -80,6 +80,7 @@ class Course(db.Model):
     name = db.Column(db.String(150), nullable=False)  # e.g. "CSC 301 - Data Structures"
     teacher_id = db.Column(db.Integer, db.ForeignKey('teacher.id'), nullable=False)
     required_percentage = db.Column(db.Integer, nullable=False, default=75, server_default='75')   # <-- add
+    late_after_minutes = db.Column(db.Integer, nullable=False, default=15, server_default='15')   # <-- add
 
 class Semester(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -297,6 +298,7 @@ def student_dashboard():
 
     now = datetime.utcnow()
 
+    all_sessions = []
     open_sessions = []
     today_sessions = []
     if semester_ids:
@@ -305,55 +307,62 @@ def student_dashboard():
         ).order_by(AttendanceSession.start_time.desc()).all()
 
         for s in all_sessions:
-            is_open = s.start_time <= now <= s.end_time
-            if is_open:
+            s.is_open = s.start_time <= now <= s.end_time
+
+            if s.is_open:
+                s.status = 'ongoing'
                 open_sessions.append(s)
+            elif s.start_time > now:
+                s.status = 'upcoming'
+            else:
+                s.status = 'ended'
+
             if to_wat(s.start_time).date() == to_wat(now).date():
-                s.is_open = is_open
                 today_sessions.append(s)
 
-    # Attendance stats across everything this student is enrolled in
-    total_sessions = AttendanceSession.query.filter(
-        AttendanceSession.semester_id.in_(semester_ids)
-    ).count() if semester_ids else 0
+    total_sessions = len(all_sessions)
 
-    present_count = AttendanceRecord.query.filter(
+    # Split check-ins into on-time and late
+    sessions_by_id = {s.id: s for s in all_sessions}
+    records = AttendanceRecord.query.filter(
         AttendanceRecord.student_id.in_(student_ids)
-    ).count() if student_ids else 0
+    ).all() if student_ids else []
 
-    absent_count = max(total_sessions - present_count, 0)
-    percentage = round((present_count / total_sessions) * 100) if total_sessions > 0 else 0
+    present_count = 0
+    late_count = 0
+    for r in records:
+        s = sessions_by_id.get(r.session_id)
+        if s and is_late(r, s):
+            late_count += 1
+        else:
+            present_count += 1
+
+    attended = present_count + late_count
+    absent_count = max(total_sessions - attended, 0)
+    percentage = round((attended / total_sessions) * 100) if total_sessions > 0 else 0
 
     # SVG ring math
     radius = 54
     circumference = round(2 * 3.14159 * radius, 2)
     offset = round(circumference * (1 - percentage / 100), 2)
 
+    # Greeting based on Nigerian time
     hour = to_wat(now).hour
     greeting = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 17 else 'Good evening'
-    late_count = 0   # real "late" tracking comes in a later step
-
-    for s in today_sessions:
-        if s.is_open:
-            s.status = 'ongoing'
-        elif s.start_time > now:
-            s.status = 'upcoming'
-        else:
-            s.status = 'ended'
 
     return render_template(
         'student_dashboard.html',
         name=session['student_name'],
+        greeting=greeting,
         open_sessions=open_sessions,
         today_sessions=today_sessions,
         present_count=present_count,
+        late_count=late_count,
         absent_count=absent_count,
         total_sessions=total_sessions,
         percentage=percentage,
         circumference=circumference,
-        offset=offset,
-        greeting=greeting,
-        late_count=late_count,
+        offset=offset
     )
 
 @app.route('/student/scan')
@@ -362,6 +371,12 @@ def student_scan():
         return redirect(url_for('student_login'))
     return render_template('student_scan.html')
 
+def is_late(record, att_session):
+    """True if the student checked in after the course's 'late after' window."""
+    limit = att_session.semester.course.late_after_minutes or 15
+    return record.marked_at > att_session.start_time + timedelta(minutes=limit)
+
+
 def course_stats(roster_row, now):
     """Attendance record for one student in one course (semester)."""
     sessions = AttendanceSession.query.filter_by(
@@ -369,30 +384,36 @@ def course_stats(roster_row, now):
     ).order_by(AttendanceSession.start_time.desc()).all()
 
     records = AttendanceRecord.query.filter_by(student_id=roster_row.id).all()
-    present_ids = {r.session_id for r in records}
+    record_by_session = {r.session_id: r for r in records}
 
     entries = []
     present = 0
+    late = 0
     open_unmarked = 0
     for s in sessions:
+        rec = record_by_session.get(s.id)
         is_open = s.start_time <= now <= s.end_time
-        if s.id in present_ids:
-            status = 'present'
-            present += 1
+        if rec:
+            if is_late(rec, s):
+                status = 'late'
+                late += 1
+            else:
+                status = 'present'
+                present += 1
         elif is_open:
-            status = 'open'          # still open, not marked yet: not counted as absent
+            status = 'open'
             open_unmarked += 1
         else:
             status = 'absent'
         entries.append({'session': s, 'status': status})
 
     counted = len(sessions) - open_unmarked
-    absent = counted - present
-    percentage = round((present / counted) * 100) if counted > 0 else 0
+    attended = present + late
+    absent = counted - attended
+    percentage = round((attended / counted) * 100) if counted > 0 else 0
 
-    return {'entries': entries, 'present': present, 'absent': absent,
+    return {'entries': entries, 'present': present, 'late': late, 'absent': absent,
             'total': counted, 'percentage': percentage}
-
 
 @app.route('/student/courses')
 def student_courses():
@@ -441,12 +462,21 @@ def student_history():
         AttendanceSession.semester_id.in_(semester_ids)
     ).order_by(AttendanceSession.start_time.desc()).all() if semester_ids else []
 
-    present_session_ids = set()
+    record_by_session = {}
     if student_ids:
         records = AttendanceRecord.query.filter(AttendanceRecord.student_id.in_(student_ids)).all()
-        present_session_ids = {r.session_id for r in records}
+        record_by_session = {r.session_id: r for r in records}
 
-    history = [{'session': s, 'present': s.id in present_session_ids} for s in sessions]
+    history = []
+    for s in sessions:
+        rec = record_by_session.get(s.id)
+        if rec is None:
+            status = 'absent'
+        elif is_late(rec, s):
+            status = 'late'
+        else:
+            status = 'present'
+        history.append({'session': s, 'status': status})
 
     return render_template('student_history.html', name=session['student_name'], history=history)
 
@@ -637,17 +667,19 @@ def course_settings(course_id):
 
     if request.method == 'POST':
         try:
-            value = int(request.form['required_percentage'])
+            required = int(request.form['required_percentage'])
+            late_after = int(request.form['late_after_minutes'])
         except (ValueError, KeyError):
-            value = None
+            required = late_after = None
 
-        if value is None or not (1 <= value <= 100):
-            flash('Enter a whole number between 1 and 100.', 'error')
+        if required is None or not (1 <= required <= 100) or not (1 <= late_after <= 240):
+            flash('Enter whole numbers: attendance 1-100 and late minutes 1-240.', 'error')
             return redirect(url_for('course_settings', course_id=course.id))
 
-        course.required_percentage = value
+        course.required_percentage = required
+        course.late_after_minutes = late_after
         db.session.commit()
-        flash('Attendance requirement updated.')
+        flash('Attendance settings updated.')
         return redirect(url_for('view_course', course_id=course.id))
 
     return render_template('course_settings.html', course=course)
