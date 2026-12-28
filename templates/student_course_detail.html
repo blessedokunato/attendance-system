@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include '_portal_head.html' %}
+  <title>{{ row.semester.course.name }} - Attendora</title>
+</head>
+<body>
+{% set active = 'courses' %}
+<main class="portal">
+  <a class="back" href="{{ url_for('student_courses') }}">‹ All courses</a>
+
+  <header class="page-head">
+    <h1>{{ row.semester.course.name }}</h1>
+    <p>{{ row.semester.name }}</p>
+  </header>
+
+  <section class="stats">
+    <div class="ring">
+      <svg viewBox="0 0 120 120">
+        <circle class="track" cx="60" cy="60" r="54"/>
+        <circle class="bar" cx="60" cy="60" r="54"
+                stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ offset }}"/>
+      </svg>
+      <span>{{ stats.percentage }}%</span>
+    </div>
+    <div class="stats-right">
+      <p>Attendance in this course</p>
+      <div class="pills">
+        <div class="pill present"><b>{{ '%02d'|format(stats.present) }}</b><small>Present</small></div>
+        <div class="pill absent"><b>{{ '%02d'|format(stats.absent) }}</b><small>Absent</small></div>
+        <div class="pill total"><b>{{ '%02d'|format(stats.total) }}</b><small>Classes</small></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>Sessions</h2>
+    <a href="{{ url_for('student_history') }}">All history</a>
+  </div>
+
+  {% for e in stats.entries %}
+  {% set s = e.session %}
+  <article class="class-card {{ e.status }}">
+    <span class="bar"></span>
+    <div class="info">
+      <h3>{{ s.topic }}</h3>
+      <p>{{ (s.start_time | to_wat).strftime('%d %b, %H:%M') }}</p>
+    </div>
+    <span class="chip {{ e.status }}">{{ 'Open' if e.status == 'open' else e.status | capitalize }}</span>
+  </article>
+  {% else %}
+  <p class="empty">No sessions have been held for this course yet.</p>
+  {% endfor %}
+</main>
+{% include '_student_nav.html' %}
+</body>
+</html>

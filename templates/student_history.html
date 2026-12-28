@@ -17,7 +17,7 @@
   <article class="class-card {{ 'present' if item.present else 'absent' }}">
     <span class="bar"></span>
     <div class="info">
-      <h3>{{ s.semester.course.name }}</h3>
+        <h3><a href="{{ url_for('student_course_detail', semester_id=s.semester_id) }}">{{ s.semester.course.name }}</a></h3>
       <p>{{ s.topic }} · {{ (s.start_time | to_wat).strftime('%d %b, %H:%M') }}</p>
     </div>
     <span class="chip {{ 'present' if item.present else 'absent' }}">

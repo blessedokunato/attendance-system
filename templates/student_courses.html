@@ -9,17 +9,22 @@
 <main class="portal">
   <header class="page-head">
     <h1>My courses</h1>
-    <p>Courses you're registered for</p>
+    <p>Tap a course to see your record</p>
   </header>
 
-  {% for row in roster_rows %}
-  <article class="class-card ongoing">
+  {% for c in courses %}
+  <a class="class-card ongoing" href="{{ url_for('student_course_detail', semester_id=c.row.semester_id) }}">
     <span class="bar"></span>
     <div class="info">
-      <h3>{{ row.semester.course.name }}</h3>
-      <p>{{ row.semester.name }}</p>
+      <h3>{{ c.row.semester.course.name }}</h3>
+      <p>{{ c.row.semester.name }} · {{ c.present }}/{{ c.total }} classes attended</p>
     </div>
-  </article>
+    {% if c.total == 0 %}
+      <span class="chip">No classes yet</span>
+    {% else %}
+      <span class="chip {{ 'present' if c.percentage >= 75 else 'absent' }}">{{ c.percentage }}%</span>
+    {% endif %}
+  </a>
   {% else %}
   <p class="empty">You're not registered for any course yet.</p>
   {% endfor %}

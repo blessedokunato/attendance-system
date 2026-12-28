@@ -361,14 +361,71 @@ def student_scan():
         return redirect(url_for('student_login'))
     return render_template('student_scan.html')
 
+def course_stats(roster_row, now):
+    """Attendance record for one student in one course (semester)."""
+    sessions = AttendanceSession.query.filter_by(
+        semester_id=roster_row.semester_id
+    ).order_by(AttendanceSession.start_time.desc()).all()
+
+    records = AttendanceRecord.query.filter_by(student_id=roster_row.id).all()
+    present_ids = {r.session_id for r in records}
+
+    entries = []
+    present = 0
+    open_unmarked = 0
+    for s in sessions:
+        is_open = s.start_time <= now <= s.end_time
+        if s.id in present_ids:
+            status = 'present'
+            present += 1
+        elif is_open:
+            status = 'open'          # still open, not marked yet: not counted as absent
+            open_unmarked += 1
+        else:
+            status = 'absent'
+        entries.append({'session': s, 'status': status})
+
+    counted = len(sessions) - open_unmarked
+    absent = counted - present
+    percentage = round((present / counted) * 100) if counted > 0 else 0
+
+    return {'entries': entries, 'present': present, 'absent': absent,
+            'total': counted, 'percentage': percentage}
+
 
 @app.route('/student/courses')
 def student_courses():
     if 'student_id' not in session:
         return redirect(url_for('student_login'))
 
-    roster_rows = get_enrolled_students(session['student_matric'])
-    return render_template('student_courses.html', name=session['student_name'], roster_rows=roster_rows)
+    now = datetime.utcnow()
+    courses = []
+    for row in get_enrolled_students(session['student_matric']):
+        stats = course_stats(row, now)
+        courses.append({'row': row, **stats})
+
+    return render_template('student_courses.html', name=session['student_name'], courses=courses)
+
+
+@app.route('/student/course/<int:semester_id>')
+def student_course_detail(semester_id):
+    if 'student_id' not in session:
+        return redirect(url_for('student_login'))
+
+    # Only courses this student is registered in
+    row = Student.query.filter_by(
+        matric_number=session['student_matric'], semester_id=semester_id
+    ).first_or_404()
+
+    stats = course_stats(row, datetime.utcnow())
+
+    radius = 54
+    circumference = round(2 * 3.14159 * radius, 2)
+    offset = round(circumference * (1 - stats['percentage'] / 100), 2)
+
+    return render_template('student_course_detail.html', row=row, stats=stats,
+                           circumference=circumference, offset=offset)
+
 
 @app.route('/student/history')
 def student_history():
