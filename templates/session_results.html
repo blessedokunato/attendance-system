@@ -12,7 +12,7 @@
     <div class="container">
         {% with messages = get_flashed_messages() %}
             {% if messages %}
-                <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
+                <div style="background:#E3F0EC; color:#0F5A4A; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #0F6B5A;">
                     {% for message in messages %}
                         <p style="margin:0;">{{ message }}</p>
                     {% endfor %}
@@ -22,7 +22,7 @@
 
         <h2>Results: {{ session.topic }}</h2>
         <p>{{ semester.name }}</p>
-        <p>Window: {{ session.start_time | to_wat }} → {{ session.end_time | to_wat }} (WAT)</p>
+        <p>Window: {{ (session.start_time | to_wat).strftime('%d %b %Y, %H:%M') }} to {{ (session.end_time | to_wat).strftime('%H:%M') }} (WAT)</p>
 
         <table>
             <tr>
@@ -35,25 +35,28 @@
                 <td>{{ student.name }}</td>
                 <td>{{ student.matric_number }}</td>
                 <td>
-                    {% if student.id in present_student_ids %}
-                        ✅ Present
+                    {% if student.id in late_student_ids %}
+                        <span style="color:#8A5300; font-weight:700;">Late</span>
+                    {% elif student.id in present_student_ids %}
+                        <span style="color:#0F5A4A; font-weight:700;">Present</span>
                     {% else %}
-                        ❌ Absent
+                        <span style="color:#A32A22; font-weight:700;">Absent</span>
                     {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </table>
 
-        <p>{{ present_student_ids|length }} / {{ all_students|length }} students present</p>
+        <p>{{ present_student_ids|length }} / {{ all_students|length }} students attended ({{ late_student_ids|length }} late)</p>
 
         {% if session.end_time > now %}
-<div style="margin: 20px 0; text-align:center;">
-    <p style="font-weight:600; color:#374151;">Scan to mark attendance:</p>
-    <img src="{{ url_for('session_qr', session_id=session.id) }}" alt="QR code to mark attendance" style="border:8px solid white; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:200px;">
-</div>
-{% endif %}
-        <p><a href="{{ url_for('export_session_csv', session_id=session.id) }}">⬇ Download as CSV</a></p>
+        <div style="margin: 20px 0; text-align:center;">
+            <p style="font-weight:600; color:#374151;">Scan to mark attendance:</p>
+            <img src="{{ url_for('session_qr', session_id=session.id) }}" alt="QR code to mark attendance" style="border:8px solid white; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:200px;">
+        </div>
+        {% endif %}
+
+        <p><a href="{{ url_for('export_session_csv', session_id=session.id) }}">Download as CSV</a></p>
         <p><a href="{{ url_for('view_semester', semester_id=semester.id) }}">Back to Semester</a></p>
     </div>
 </body>

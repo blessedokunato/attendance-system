@@ -975,6 +975,7 @@ def session_results(session_id):
     all_students = Student.query.filter_by(semester_id=semester.id).all()
     records = AttendanceRecord.query.filter_by(session_id=attendance_session.id).all()
     present_student_ids = {record.student_id for record in records}
+    late_student_ids = {record.student_id for record in records if is_late(record, attendance_session)}
 
     return render_template(
         'session_results.html',
@@ -982,6 +983,7 @@ def session_results(session_id):
         semester=semester,
         all_students=all_students,
         present_student_ids=present_student_ids,
+        late_student_ids=late_student_ids,
         now=datetime.utcnow()
     )
 
@@ -998,14 +1000,20 @@ def export_session_csv(session_id):
 
     all_students = Student.query.filter_by(semester_id=semester.id).all()
     records = AttendanceRecord.query.filter_by(session_id=attendance_session.id).all()
-    present_student_ids = {record.student_id for record in records}
+    record_by_student = {record.student_id: record for record in records}
 
     output = StringIO()
     writer = csv.writer(output)
     writer.writerow(['Name', 'Matric Number', 'Status'])
 
     for student in all_students:
-        status = 'Present' if student.id in present_student_ids else 'Absent'
+        rec = record_by_student.get(student.id)
+        if rec is None:
+            status = 'Absent'
+        elif is_late(rec, attendance_session):
+            status = 'Late'
+        else:
+            status = 'Present'
         writer.writerow([student.name, student.matric_number, status])
 
     csv_data = output.getvalue()
@@ -1030,20 +1038,28 @@ def semester_summary(semester_id):
 
     students = Student.query.filter_by(semester_id=semester.id).all()
     sessions = AttendanceSession.query.filter_by(semester_id=semester.id).all()
+    sessions_by_id = {s.id: s for s in sessions}
     total_sessions = len(sessions)
+
+    records = AttendanceRecord.query.join(AttendanceSession).filter(
+        AttendanceSession.semester_id == semester.id
+    ).all()
+    records_by_student = {}
+    for r in records:
+        records_by_student.setdefault(r.student_id, []).append(r)
 
     summary = []
     for student in students:
-        attended = AttendanceRecord.query.filter_by(student_id=student.id) \
-            .join(AttendanceSession) \
-            .filter(AttendanceSession.semester_id == semester.id) \
-            .count()
-
+        recs = records_by_student.get(student.id, [])
+        late = sum(1 for r in recs if is_late(r, sessions_by_id[r.session_id]))
+        attended = len(recs)
         percentage = round((attended / total_sessions) * 100, 1) if total_sessions > 0 else 0
 
         summary.append({
             'name': student.name,
             'matric_number': student.matric_number,
+            'on_time': attended - late,
+            'late': late,
             'attended': attended,
             'total': total_sessions,
             'percentage': percentage
@@ -1051,8 +1067,9 @@ def semester_summary(semester_id):
 
     summary.sort(key=lambda s: s['percentage'])
 
-    return render_template('semester_summary.html', semester=semester, summary=summary, total_sessions=total_sessions)
-
+    return render_template('semester_summary.html', semester=semester, summary=summary,
+                           total_sessions=total_sessions,
+                           required=semester.course.required_percentage)
 # ---------- RUN ----------
 
 if __name__ == '__main__':

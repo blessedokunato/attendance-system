@@ -12,7 +12,7 @@
     <div class="container">
         {% with messages = get_flashed_messages() %}
             {% if messages %}
-                <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
+                <div style="background:#E3F0EC; color:#0F5A4A; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #0F6B5A;">
                     {% for message in messages %}
                         <p style="margin:0;">{{ message }}</p>
                     {% endfor %}
@@ -21,13 +21,15 @@
         {% endwith %}
 
         <h2>Attendance Summary</h2>
-        <p>{{ semester.name }} — {{ total_sessions }} session(s) held</p>
+        <p>{{ semester.name }}: {{ total_sessions }} session(s) held. Required attendance: {{ required }}%</p>
 
         {% if summary %}
             <table>
                 <tr>
                     <th>Name</th>
                     <th>Matric Number</th>
+                    <th>On time</th>
+                    <th>Late</th>
                     <th>Attended</th>
                     <th>Percentage</th>
                 </tr>
@@ -35,19 +37,22 @@
                 <tr>
                     <td>{{ s.name }}</td>
                     <td>{{ s.matric_number }}</td>
+                    <td>{{ s.on_time }}</td>
+                    <td>{{ s.late }}</td>
                     <td>{{ s.attended }} / {{ s.total }}</td>
                     <td>
-                        {% if s.percentage < 50 %}
-                            <span style="color:#dc2626; font-weight:700;">{{ s.percentage }}%</span>
-                        {% elif s.percentage < 75 %}
-                            <span style="color:#d97706; font-weight:700;">{{ s.percentage }}%</span>
+                        {% if s.percentage >= required %}
+                            <span style="color:#0F6B5A; font-weight:700;">{{ s.percentage }}%</span>
+                        {% elif s.percentage >= required - 15 %}
+                            <span style="color:#8A5300; font-weight:700;">{{ s.percentage }}%</span>
                         {% else %}
-                            <span style="color:#16a34a; font-weight:700;">{{ s.percentage }}%</span>
+                            <span style="color:#A32A22; font-weight:700;">{{ s.percentage }}%</span>
                         {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
             </table>
+            <p style="color:#5E6B66; font-size:13px;">Green: meets the requirement. Amber: within 15 points. Red: below.</p>
         {% else %}
             <p>No students registered yet.</p>
         {% endif %}
