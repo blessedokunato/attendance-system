@@ -1,39 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Attendora | Sign Up</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  {% include '_portal_head.html' %}
+  <title>Teacher Sign Up - Attendora</title>
 </head>
 <body>
-    <div class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
-                    {% for message in messages %}
-                        <p style="margin:0;">{{ message }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+<div class="auth">
+  <header class="auth-hero">
+    <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="Attendora">
+    <h1>Create your account</h1>
+    <p>Set up courses and take attendance with QR codes</p>
+  </header>
 
-        <h2>Teacher Signup</h2>
-        <form method="POST">
-            <label for="name">Name:</label>
-            <input type="text" id="name" name="name" required>
+  <section class="auth-card">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ 'error' if category == 'error' else 'success' }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
 
-            <label for="email">Email:</label>
-            <input type="email" id="email" name="email" required>
+    <form method="POST">
+      <label for="name">Name</label>
+      <input id="name" type="text" name="name" autocomplete="name" required>
 
-            <label for="password">Password:</label>
-            <input type="password" id="password" name="password" required>
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" autocomplete="email" required>
 
-            <button type="submit">Sign Up</button>
-        </form>
-        <p>Already have an account? <a href="/login">Login</a></p>
-    </div>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" name="password" autocomplete="new-password" required>
+
+      <button class="btn-primary" type="submit">Sign up</button>
+    </form>
+  </section>
+
+  <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
+</div>
 </body>
 </html>
