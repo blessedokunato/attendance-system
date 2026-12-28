@@ -1,71 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Attendora | Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  {% include '_portal_head.html' %}
+  <title>Dashboard - Attendora</title>
 </head>
 <body>
-    <div class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div style="background:#ecfdf5; color:#065f46; padding:12px 16px; border-radius:8px; margin-bottom:20px; border-left:4px solid #10b981;">
-                    {% for message in messages %}
-                        <p style="margin:0;">{{ message }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+<main class="portal wide">
 
-        <h2>Welcome, {{ name }}!</h2>
-        <div class="nav-links">
-            <p><a href="{{ url_for('create_course') }}">+ Create New Course</a></p>
-            <p><a href="/logout">Logout</a></p>
-        </div>
-
-        <h3>Your Courses</h3>
-
-        {% if courses %}
-            <input
-                type="text"
-                id="courseSearch"
-                placeholder="Search your courses..."
-                onkeyup="filterCourses()"
-                style="margin-bottom: 14px;"
-            >
-
-            <ul id="courseList">
-            {% for course in courses %}
-                <li class="course-item">
-                    <a href="{{ url_for('view_course', course_id=course.id) }}">{{ course.name }}</a>
-                </li>
-            {% endfor %}
-            </ul>
-
-            <p id="noResultsMsg" style="display:none; color:#6b7280;">No courses match your search.</p>
-        {% else %}
-            <p>You haven't created any courses yet.</p>
-        {% endif %}
+  <header class="topbar">
+    {% set parts = name.split() %}
+    <div class="avatar">{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else ''))|upper }}</div>
+    <div class="who">
+      <p class="hello">{{ greeting }}</p>
+      <h1>{{ name }}</h1>
     </div>
+    <a class="pill-link" href="/logout">Log out</a>
+  </header>
 
-    <script>
-        function filterCourses() {
-            const query = document.getElementById('courseSearch').value.toLowerCase();
-            const items = document.querySelectorAll('.course-item');
-            let visibleCount = 0;
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ 'error' if category == 'error' else 'success' }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
 
-            items.forEach(item => {
-                const text = item.textContent.toLowerCase();
-                const matches = text.includes(query);
-                item.style.display = matches ? '' : 'none';
-                if (matches) visibleCount++;
-            });
+  {% for l in live %}
+  <section class="checkin">
+    <div class="checkin-top">
+      <span class="eyebrow">SESSION IN PROGRESS</span>
+      <span class="pill-badge">{{ l.attended }}/{{ l.roster }} checked in</span>
+    </div>
+    <h2>{{ l.course_name }}</h2>
+    <p class="meta">{{ l.session.topic }} · closes {{ (l.session.end_time | to_wat).strftime('%H:%M') }}</p>
+    <a class="scan-btn" href="{{ url_for('session_results', session_id=l.session.id) }}">View live results and QR code</a>
+  </section>
+  {% endfor %}
 
-            document.getElementById('noResultsMsg').style.display = visibleCount === 0 ? 'block' : 'none';
-        }
-    </script>
+  <section class="tiles">
+    <div class="tile"><b>{{ total_courses }}</b><small>Courses</small></div>
+    <div class="tile"><b>{{ total_students }}</b><small>Students</small></div>
+    <div class="tile"><b>{{ total_sessions }}</b><small>Sessions held</small></div>
+  </section>
+
+  <div class="section-head">
+    <h2>Your courses</h2>
+    <a class="btn-inline" href="{{ url_for('create_course') }}">+ New course</a>
+  </div>
+
+  {% if courses %}
+    <input class="search" type="search" id="courseSearch" placeholder="Search your courses..." aria-label="Search courses">
+
+    <div class="course-grid">
+      {% for c in courses %}
+      <a class="course-card course-item" href="{{ url_for('view_course', course_id=c.course.id) }}">
+        <h3>{{ c.course.name }}</h3>
+        <p>{{ c.semesters }} semester(s) · {{ c.students }} student(s)</p>
+        <span class="chip">{{ c.sessions }} session(s)</span>
+      </a>
+      {% endfor %}
+    </div>
+    <p id="noResultsMsg" class="empty" hidden>No courses match your search.</p>
+  {% else %}
+    <p class="empty">You haven't created any courses yet. Tap "New course" to start.</p>
+  {% endif %}
+
+  {% if recent %}
+  <div class="section-head" style="margin-top:28px;">
+    <h2>Recent sessions</h2>
+  </div>
+  {% for r in recent %}
+  <a class="class-card" href="{{ url_for('session_results', session_id=r.session.id) }}">
+    <span class="bar"></span>
+    <div class="info">
+      <h3>{{ r.course_name }}</h3>
+      <p>{{ r.session.topic }} · {{ (r.session.start_time | to_wat).strftime('%d %b, %H:%M') }}</p>
+    </div>
+    <span class="chip">{{ r.attended }}/{{ r.roster }}</span>
+  </a>
+  {% endfor %}
+  {% endif %}
+
+</main>
+
+<script>
+  (function () {
+    var box = document.getElementById('courseSearch');
+    if (!box) return;
+    box.addEventListener('input', function () {
+      var q = box.value.toLowerCase();
+      var visible = 0;
+      document.querySelectorAll('.course-item').forEach(function (item) {
+        var match = item.textContent.toLowerCase().indexOf(q) !== -1;
+        item.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      document.getElementById('noResultsMsg').hidden = visible !== 0;
+    });
+  })();
+</script>
 </body>
 </html>

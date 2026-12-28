@@ -159,8 +159,68 @@ def dashboard():
     if 'teacher_id' not in session:
         return redirect(url_for('login'))
 
-    courses = Course.query.filter_by(teacher_id=session['teacher_id']).all()
-    return render_template('dashboard.html', courses=courses, name=session['teacher_name'])
+    now = datetime.utcnow()
+    owned = Course.query.filter_by(teacher_id=session['teacher_id']).order_by(Course.name).all()
+
+    courses = []
+    all_sessions = []
+    all_sem_ids = []
+    for course in owned:
+        semesters = Semester.query.filter_by(course_id=course.id).all()
+        sem_ids = [s.id for s in semesters]
+        all_sem_ids += sem_ids
+
+        if sem_ids:
+            student_count = db.session.query(Student.matric_number).filter(
+                Student.semester_id.in_(sem_ids)).distinct().count()
+            sessions = AttendanceSession.query.filter(
+                AttendanceSession.semester_id.in_(sem_ids)).all()
+        else:
+            student_count, sessions = 0, []
+
+        courses.append({'course': course, 'semesters': len(semesters),
+                        'students': student_count, 'sessions': len(sessions)})
+        for s in sessions:
+            all_sessions.append((s, course.name))
+
+    total_students = db.session.query(Student.matric_number).filter(
+        Student.semester_id.in_(all_sem_ids)).distinct().count() if all_sem_ids else 0
+    total_sessions = len(all_sessions)
+
+    all_sessions.sort(key=lambda x: x[0].start_time, reverse=True)
+
+    def numbers(s):
+        attended = AttendanceRecord.query.filter_by(session_id=s.id).count()
+        roster = Student.query.filter_by(semester_id=s.semester_id).count()
+        return attended, roster
+
+    live = []
+    for s, course_name in all_sessions:
+        if s.start_time <= now <= s.end_time:
+            attended, roster = numbers(s)
+            live.append({'session': s, 'course_name': course_name,
+                         'attended': attended, 'roster': roster})
+
+    recent = []
+    for s, course_name in all_sessions[:5]:
+        attended, roster = numbers(s)
+        recent.append({'session': s, 'course_name': course_name,
+                       'attended': attended, 'roster': roster})
+
+    hour = to_wat(now).hour
+    greeting = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 17 else 'Good evening'
+
+    return render_template(
+        'dashboard.html',
+        name=session['teacher_name'],
+        greeting=greeting,
+        courses=courses,
+        live=live,
+        recent=recent,
+        total_courses=len(courses),
+        total_students=total_students,
+        total_sessions=total_sessions
+    )
 
 @app.route('/logout')
 def logout():

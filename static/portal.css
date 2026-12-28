@@ -147,3 +147,22 @@ a.class-card{color:inherit}
 
 .class-card.late .bar{background:#E0A100}
 .chip.late{background:var(--late-bg);color:var(--late-ink)}
+
+/* teacher dashboard */
+.portal.wide{max-width:960px}
+.portal .flash{margin:0 0 14px}
+.pill-link{background:var(--surface);border:1px solid var(--line);padding:10px 16px;border-radius:999px;
+  font-weight:600;font-size:14px;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:26px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
+.tile b{display:block;font-family:'Space Grotesk',sans-serif;font-size:28px;color:var(--brand)}
+.tile small{color:var(--muted);font-size:13px}
+.section-head a.btn-inline{background:var(--brand);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px}
+.search{width:100%;height:50px;border:1px solid var(--line);border-radius:14px;padding:0 16px;
+  font-size:16px;font-family:inherit;background:var(--surface);color:var(--ink);margin-bottom:14px}
+.search:focus{outline:2px solid var(--brand);outline-offset:1px}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.course-card{display:block;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:18px;color:inherit}
+.course-card h3{font-size:18px;margin-bottom:6px}
+.course-card p{margin:0 0 12px;color:var(--muted);font-size:14px}
